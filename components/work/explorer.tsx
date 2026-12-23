@@ -15,10 +15,10 @@ const NONE: Filters = { q: "", domain: "", platform: "", tech: "" };
 export function Explorer({ projects }: { projects: ProjectSummary[] }) {
   const params = useSearchParams();
   const initial = { q: params.get("q") ?? "", domain: params.get("domain") ?? "", platform: params.get("platform") ?? "", tech: params.get("tech") ?? "" };
-  return <ExplorerView projects={projects} initial={initial} />;
+  return <ExplorerView projects={projects} initial={initial} ready />;
 }
 
-export function ExplorerView({ projects, initial = NONE }: { projects: ProjectSummary[]; initial?: Filters }) {
+export function ExplorerView({ projects, initial = NONE, ready = false }: { projects: ProjectSummary[]; initial?: Filters; ready?: boolean }) {
   const [f, setF] = useState(initial);
   const [peek, setPeek] = useState<ProjectSummary | undefined>(() => projects.find((p) => p.cover));
 
@@ -43,7 +43,8 @@ export function ExplorerView({ projects, initial = NONE }: { projects: ProjectSu
 
   return (
     <div>
-      <div className="grid gap-6 border-y-4 border-ink py-6 lg:grid-cols-[16rem_1fr] lg:items-end">
+      {/* Off until the page can answer, so nothing typed early is lost. */}
+      <fieldset disabled={!ready} aria-label="Filter projects" className="grid gap-6 border-y-4 border-ink py-6 lg:grid-cols-[16rem_1fr] lg:items-end">
         <div>
           <label htmlFor="q" className="mb-2 block font-semibold">
             Search
@@ -62,7 +63,7 @@ export function ExplorerView({ projects, initial = NONE }: { projects: ProjectSu
             </button>
           ))}
         </div>
-      </div>
+      </fieldset>
       <div className="flex min-h-16 flex-wrap items-center gap-x-6 py-3">
         <p role="status">
           {shown.length === projects.length ? `All ${projects.length} projects` : `${shown.length} of ${projects.length} projects`}

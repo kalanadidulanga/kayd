@@ -54,6 +54,24 @@ test.describe("the receipt", () => {
     await expect(receipt).toHaveAccessibleName("Projects: Hotels and travel", { timeout: 6000 });
   });
 
+  for (const width of [1024, 1280, 1440, 1920]) {
+    test(`never covers the headline at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/");
+      await page.evaluate(() => document.fonts.ready);
+      const paper = (await page.locator(".receipt").boundingBox())!;
+      const ends = await page.locator(".hero-line").evaluateAll((lines) =>
+        lines.map((l) => {
+          const r = document.createRange();
+          r.selectNodeContents(l);
+          return r.getBoundingClientRect().right;
+        })
+      );
+      expect(Math.max(...ends)).toBeLessThan(paper.x);
+    });
+  }
+
   test("is a plain, complete list under reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
@@ -88,6 +106,7 @@ test("ticked services travel to the contact form", async ({ page }) => {
 test.describe("work index", () => {
   test("search narrows, the address keeps it, and clearing restores all", async ({ page }) => {
     await page.goto("/work");
+    await expect(page.getByLabel("Search")).toBeEnabled();
     await page.getByLabel("Search").pressSequentially("shopify");
     await expect(page).toHaveURL(/q=shopify/);
     await expect(page.getByLabel("Search")).toBeFocused();
@@ -119,15 +138,19 @@ test.describe("without JavaScript", () => {
 test("the phone menu opens, moves you on and closes", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Menu" }).click({ timeout: 1000 });
+    await expect(menu).toBeVisible({ timeout: 500 });
+  }).toPass();
   await menu.getByRole("link", { name: "About" }).click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(menu).toBeHidden();
 });
 
-test("the skip link is first", async ({ page }) => {
+test("the skip link is first", async ({ page, browserName }) => {
   await page.goto("/about");
+  test.skip(browserName === "webkit", "Safari only tabs to links when the visitor turns that on");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
 });

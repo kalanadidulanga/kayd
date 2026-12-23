@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Script from "next/script";
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,6 +37,12 @@ const INTENT_LABELS: Record<(typeof INTENTS)[number], string> = {
  * and says what to do next. Only the real reply from the server shows success.
  */
 export function ContactForm({ email }: { email: string }) {
+  // Off until the page can answer, so nothing typed early is lost.
+  const ready = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
   const widget = useRef<HTMLDivElement>(null);
@@ -126,6 +132,7 @@ export function ContactForm({ email }: { email: string }) {
       aria-busy={status === "sending"}
       className="relative"
     >
+      <fieldset disabled={!ready} className="min-w-0">
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
           <label htmlFor="name" className="block font-semibold">
@@ -218,6 +225,7 @@ export function ContactForm({ email }: { email: string }) {
         </button>
         <p className="text-[0.95rem]">Sent straight to my email. Nothing is stored on this site.</p>
       </div>
+      </fieldset>
     </form>
   );
 }

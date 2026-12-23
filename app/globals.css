@@ -124,7 +124,8 @@
 .receipt a { display: flex; justify-content: space-between; gap: 1rem; }
 .receipt a:hover { background: var(--ink); color: var(--paper); box-shadow: 0 0 0 3px var(--ink); }
 .js .receipt:not([data-live]) { visibility: hidden; }
-@media (min-width: 1024px) { .hero-line { font-size: min(7.7vw, 8.2rem); } }
+@media (min-width: 1024px) { /* The block is 8.33em wide: fill the column beside the 21rem receipt, never run under it. */
+  .hero-line { font-size: min((92vw - 23.5rem) / 8.4, 8.1rem); } }
 
 /* Work sheets */
 .sheet { position: relative; }

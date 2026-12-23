@@ -121,7 +121,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
               </dl>
               <div className="rule mt-5 pt-4">
                 <h2>Built with</h2>
-                <ul className="mt-2">
+                <ul className="mt-2 flex flex-wrap gap-x-5 lg:block">
                   {exp.techStack.map((s) => (
                     <li key={s}>
                       <Link href={`/work?tech=${encodeURIComponent(skillLabel(s))}`} className="inline-block py-0.5 font-bold hover:bg-ink hover:text-paper">

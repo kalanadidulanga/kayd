@@ -49,7 +49,8 @@ Read [`docs/design-direction.md`](docs/design-direction.md) before changing how
 anything looks. `docs/portfolio-vision/` and `docs/superpowers/` describe
 earlier versions of the site.
 
-Tests: `pnpm test`, or `PW_CHANNEL=chrome pnpm test` to use an installed Chrome.
+Tests run in Chromium, Firefox and WebKit: `pnpm exec playwright install`, then
+`pnpm test`. Add `--project=chromium` for one browser.
 
 ## Credits
 

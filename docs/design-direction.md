@@ -38,3 +38,7 @@ Everything else stays quiet. Printing moves in steps; paper moves with physics.
 - Nothing invented. Facts and numbers come from `config/`.
 - Reduced motion and no JavaScript both give the complete page, still.
 - Sentence case. No eyebrow labels, no icon cards, no gradients, no arrows on links.
+
+## Known test quirk
+
+Playwright's WebKit build on Windows draws every variable font at its default weight, on any page, so headings look thin in its screenshots. Judge type in real Safari, not there.
