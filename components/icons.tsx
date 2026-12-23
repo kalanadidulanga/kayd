@@ -7,7 +7,7 @@ export type IconType = React.ComponentType<{
   "aria-hidden"?: boolean | "true" | "false";
 }>;
 
-/** Brand marks only. Interface glyphs come from lucide-react. */
+/** Brand marks only. */
 export const Icons = {
   gitHub: FaGithub,
   facebook: FaFacebook,

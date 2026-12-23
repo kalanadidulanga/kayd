@@ -36,26 +36,26 @@ export default function ResumePage() {
     ...featuredCaseStudies,
     ...Experiences.filter((e) => e.presentation === "story" && e.type === "Professional").slice(0, 3),
   ];
-  const h2 = "meta border-b border-border pb-2 text-foreground";
+  const h2 = "d d-sm border-b-[3px] border-ink pb-2";
 
   return (
-    <div className="container max-w-[880px] pb-24 pt-32 md:pt-40 print:p-0">
+    <div className="wrap !max-w-[60rem] pb-24 pt-28 md:pt-36 print:!p-0">
       <div className="no-print mb-12 flex flex-wrap items-center gap-x-8 gap-y-3">
-        <PrintButton className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-[15px] font-medium text-on-brand" />
+        <PrintButton className="key bg-pink" />
         {pdf ? (
-          <a href={pdf} className="text-[15px] text-brand hover:underline">
+          <a href={pdf} className="link">
             Download the PDF
           </a>
         ) : null}
-        <Link href="/about" className="text-[15px] text-muted-foreground hover:text-foreground">
+        <Link href="/about" className="link">
           The longer version
         </Link>
       </div>
 
       <header>
-        <h1 className="type-title">{profile.name}</h1>
+        <h1 className="d d-lg">{profile.name}</h1>
         <p className="mt-2 text-[17px]">{profile.headline}</p>
-        <p className="meta mt-3 flex flex-wrap gap-x-4">
+        <p className="mt-3 flex flex-wrap gap-x-5">
           <a href={`mailto:${email}`}>{email}</a>
           <a href={siteConfig.url}>{siteConfig.url.replace("https://", "")}</a>
           {linkedin ? <a href={linkedin}>LinkedIn</a> : null}
@@ -78,11 +78,11 @@ export default function ResumePage() {
           {roles.map((r) => (
             <li key={r.company} className="grid break-inside-avoid gap-1 sm:grid-cols-[1fr_auto]">
               <div>
-                <p className="font-medium">{r.title ?? r.company}</p>
-                {r.title ? <p className="text-[15px] text-muted-foreground">{r.company}</p> : null}
-                {r.note ? <p className="text-[14px] text-muted-foreground">{r.note}</p> : null}
+                <p className="font-bold">{r.title ?? r.company}</p>
+                {r.title ? <p className="text-[15px]">{r.company}</p> : null}
+                {r.note ? <p className="text-[0.95rem]">{r.note}</p> : null}
               </div>
-              <p className="meta">{formatRange(r)}</p>
+              <p className="tabular-nums">{formatRange(r)}</p>
             </li>
           ))}
         </ul>
@@ -93,11 +93,11 @@ export default function ResumePage() {
         <ul className="mt-3 space-y-4">
           {selected.map((e) => (
             <li key={e.id} className="break-inside-avoid">
-              <p className="font-medium">
+              <p className="font-bold">
                 <Link href={`/work/${e.id}`}>{e.companyName}</Link>
-                <span className="meta ml-3">{projectYears(e)}</span>
+                <span className="ml-3 font-normal">{projectYears(e)}</span>
               </p>
-              {e.role ? <p className="text-[14px] text-muted-foreground">{e.role}</p> : null}
+              {e.role ? <p className="text-[0.95rem]">{e.role}</p> : null}
               <p className="text-[15px]">{e.shortDescription}</p>
             </li>
           ))}
@@ -110,7 +110,7 @@ export default function ResumePage() {
           {skills.map((s) => (
             <li key={s.name}>
               <Link href={`/work?tech=${encodeURIComponent(skillLabel(s.name))}`}>{skillLabel(s.name)}</Link>{" "}
-              <span className="meta">{s.projects.length}</span>
+              <span className="tabular-nums">{s.projects.length}</span>
             </li>
           ))}
         </ul>
@@ -122,8 +122,8 @@ export default function ResumePage() {
           <ul className="mt-3 space-y-3">
             {educations.map((e) => (
               <li key={e.title}>
-                <p className="font-medium">{e.title}</p>
-                <p className="text-[14px] text-muted-foreground">{e.where}</p>
+                <p className="font-bold">{e.title}</p>
+                <p className="text-[0.95rem]">{e.where}</p>
               </li>
             ))}
           </ul>
@@ -133,8 +133,8 @@ export default function ResumePage() {
           <ul className="mt-3 space-y-3">
             {contributionsUnsorted.map((c) => (
               <li key={c.repo}>
-                <p className="font-medium">{c.repo}</p>
-                <p className="text-[14px] text-muted-foreground">{c.contibutionDescription}</p>
+                <p className="font-bold">{c.repo}</p>
+                <p className="text-[0.95rem]">{c.contibutionDescription}</p>
               </li>
             ))}
           </ul>

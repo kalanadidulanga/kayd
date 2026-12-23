@@ -10,7 +10,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL, trace: "on-first-retry" },
+  // PW_CHANNEL=chrome uses the installed Chrome instead of a downloaded Chromium.
+  use: { baseURL, trace: "on-first-retry", channel: process.env.PW_CHANNEL },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `pnpm build && pnpm start -p ${PORT}`,

@@ -1,726 +1,201 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
-@plugin "tailwindcss-animate";
 
-/* next-themes sets `class="dark"` on <html> */
-@custom-variant dark (&:is(.dark *));
+/* Triplicate: the site is a carbon-copy bill book. Exactly three colours:
+   carbon ink, the white copy and the pink copy. Every other tone is one of
+   the three mixed with another. See docs/design-direction.md. */
+@property --w {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 100;
+}
 
-/* Living Emerald (docs/portfolio-vision/02-design-system-and-continuity.md).
-   One green family, defined per theme below. Green is the identity, not a
-   visitor setting, so there is no accent switch. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-field: var(--field);
-  --color-surface: var(--surface);
-  --color-subtle: var(--muted-foreground);
-  --color-glass: var(--glass);
-  --color-border-strong: var(--border-strong);
-  --color-brand: var(--brand);
-  --color-brand-bright: var(--brand-bright);
-  --color-brand-soft: var(--brand-soft);
-  --color-on-brand: var(--on-brand);
-  --color-link: var(--brand);
-
-  /* shadcn primitive names, mapped onto the same palette */
-  --color-border: var(--border);
-  --color-input: var(--border-strong);
-  --color-ring: var(--brand);
-  --color-primary: var(--foreground);
-  --color-primary-foreground: var(--background);
-  --color-secondary: var(--field);
-  --color-secondary-foreground: var(--foreground);
-  --color-muted: var(--field);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--brand-soft);
-  --color-accent-foreground: var(--foreground);
-  --color-popover: var(--surface);
-  --color-popover-foreground: var(--foreground);
-  --color-card: var(--surface);
-  --color-card-foreground: var(--foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: #ffffff;
-
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
-
-  --radius-lg: 1rem;
-  --radius-md: 0.75rem;
-  --radius-sm: 0.5rem;
-
-  --ease-cine: cubic-bezier(0.22, 1, 0.36, 1);
+  --color-ink: #2222c8;
+  --color-paper: #f4f5fb;
+  --color-pink: #ffa6cf;
+  --font-display: var(--font-anybody), "Arial Black", sans-serif;
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --font-print: var(--font-martian), ui-monospace, monospace;
 }
 
-@utility container {
-  width: 100%;
-  margin-inline: auto;
-  padding-inline: 1.25rem;
-  max-width: 1400px;
-  @media (width >= 768px) { padding-inline: 2rem; }
-  @media (width >= 1280px) { padding-inline: 4rem; }
+:root {
+  --ink: #2222c8;
+  --paper: #f4f5fb;
+  --pink: #ffa6cf;
+  --head: 3.5rem;
+  --pad: clamp(1.125rem, 4vw, 4rem);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Which copy a surface is printed on. */
+.on-paper { --bg: var(--paper); --fg: var(--ink); --hi: var(--pink); --on-hi: var(--ink); }
+.on-ink { --bg: var(--ink); --fg: var(--paper); --hi: var(--pink); --on-hi: var(--ink); }
+.on-pink { --bg: var(--pink); --fg: var(--ink); --hi: var(--ink); --on-hi: var(--paper); }
+.on-paper, .on-ink, .on-pink {
+  --line: color-mix(in srgb, var(--fg) 28%, var(--bg));
+  background: var(--bg);
+  color: var(--fg);
 }
 
 @layer base {
-  :root {
-    --background: #f4f8f5;
-    --field: #eaf2ed;
-    --surface: #ffffff;
-    --foreground: #102018;
-    --muted-foreground: #50675a;
-    --border: rgba(16, 64, 39, 0.13);
-    --border-strong: rgba(16, 64, 39, 0.24);
-    --glass: rgba(244, 248, 245, 0.9);
-    --destructive: #b42318;
-    --brand: #087a46;
-    --brand-bright: #0b9255;
-    --brand-soft: rgba(8, 122, 70, 0.1);
-    --on-brand: #ffffff;
-    --fog: rgba(40, 128, 76, 0.07);
-    --fog-strong: rgba(40, 128, 76, 0.13);
-    --shadow-soft: 0 30px 80px -40px rgba(10, 40, 24, 0.35);
-    /* Generated art is drawn on dark green. On the light field it is turned
-       to its light negative, hue kept, and multiplied into the page. */
-    --art-filter: invert(1) hue-rotate(180deg) saturate(0.8);
-    --art-blend: multiply;
+  html { -webkit-text-size-adjust: 100%; background: var(--paper); scroll-padding-top: calc(var(--head) + 1.5rem); }
+  body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; overflow-x: clip; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--pink); color: var(--ink); }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  button { cursor: pointer; }
+}
+
+@layer components {
+  .wrap { width: 100%; max-width: 100rem; margin-inline: auto; padding-inline: var(--pad); }
+  .band { padding-block: clamp(5rem, 11vw, 10rem); }
+
+  /* A till printer has one trick for emphasis: double width. So does this
+     type. --w is the width axis, 50 to 150. */
+  .d {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-variation-settings: "wdth" var(--w);
+    line-height: 0.92;
+    letter-spacing: -0.015em;
   }
+  /* Parts of a line that set their own width must declare it themselves. */
+  .hero-line, .big-name span { font-variation-settings: "wdth" var(--w); }
+  .d-xl { font-size: clamp(2.9rem, 9vw, 9.5rem); }
+  .d-lg { font-size: clamp(2.3rem, 6vw, 6rem); line-height: 1; }
+  .d-md { font-size: clamp(1.6rem, 3vw, 2.75rem); line-height: 1; }
+  .d-sm { font-size: clamp(1.2rem, 1.7vw, 1.5rem); line-height: 1.1; }
+  .lead { font-size: clamp(1.15rem, 1.6vw, 1.45rem); line-height: 1.42; }
+  .print { font-family: var(--font-print); font-variation-settings: "wdth" 75; font-size: 0.8125rem; line-height: 1.6; }
 
-  .dark {
-    --background: #07100d;
-    --field: #0a1712;
-    --surface: #0f2119;
-    --foreground: #ecf7f0;
-    --muted-foreground: #a0b6a8;
-    --border: rgba(189, 232, 205, 0.13);
-    --border-strong: rgba(189, 232, 205, 0.24);
-    --glass: rgba(10, 23, 18, 0.88);
-    --destructive: #ff8f84;
-    --brand: #67e39b;
-    --brand-bright: #a3f6c1;
-    --brand-soft: rgba(103, 227, 155, 0.12);
-    --on-brand: #07100d;
-    --fog: rgba(126, 214, 159, 0.07);
-    --fog-strong: rgba(126, 214, 159, 0.14);
-    --shadow-soft: 0 40px 100px -40px rgba(0, 8, 4, 0.9);
-    --art-filter: none;
-    --art-blend: normal;
+  .link { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.22em; transition: background-color 0.15s, color 0.15s; }
+  .link:hover { background: var(--hi); color: var(--on-hi); text-decoration-color: transparent; }
+
+  .key {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.6rem 1.25rem;
+    border-radius: 0.5rem; font-weight: 600; line-height: 1.15; border: 2px solid var(--fg); background: transparent; color: var(--fg);
+    box-shadow: 0 5px 0 var(--fg); transition: transform 0.1s, box-shadow 0.1s, background-color 0.15s;
   }
+  .key:hover { transform: translateY(2px); box-shadow: 0 3px 0 var(--fg); }
+  .key:active, .key[aria-pressed="true"] { transform: translateY(5px); box-shadow: 0 0 0 var(--fg); }
+  .key[aria-pressed="true"], .key-hi { background: var(--hi); color: var(--on-hi); }
+  .key-hi { border-color: var(--hi); box-shadow: 0 5px 0 color-mix(in srgb, var(--hi) 55%, var(--ink)); }
+  .on-pink .key-hi { box-shadow: 0 5px 0 color-mix(in srgb, var(--ink) 55%, var(--pink)); }
+  .key-hi:hover { box-shadow: 0 3px 0 color-mix(in srgb, var(--hi) 55%, var(--ink)); }
+  .key-hi:active { box-shadow: none; }
+
+  /* The zigzag a printer blade leaves along the bottom. */
+  .ticket { --tk: var(--paper); }
+  .ticket > .ticket-body { background: var(--tk); color: var(--ink); padding: 1.75rem 1.5rem 1rem; }
+  .ticket::after { content: ""; display: block; height: 8px; margin-top: -1px; background: var(--tk); --cut: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%; -webkit-mask: var(--cut); mask: var(--cut); }
+  .rule { border-top: 2px dashed currentColor; }
+
+  /* Photograph in two inks. */
+  .duo { position: relative; isolation: isolate; overflow: hidden; background: var(--pink); }
+  .duo img { filter: grayscale(1) contrast(1.25) brightness(1.12); mix-blend-mode: multiply; }
+  .duo::after { content: ""; position: absolute; inset: 0; background: var(--ink); mix-blend-mode: lighten; pointer-events: none; }
 }
 
-@layer base {
-  * {
-    @apply border-border;
-    /* No scrollbar anywhere: the ScrollRail stands in for the page's, and
-       inner areas (search results, code) still scroll by wheel, touch and keys. */
-    scrollbar-width: none;
-  }
-  *::-webkit-scrollbar {
-    display: none;
-  }
+/* Header: the printer. */
+.site-head { position: fixed; inset: 0 0 auto; z-index: 50; height: var(--head); }
+.site-head .slot { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: color-mix(in srgb, var(--ink) 55%, var(--pink)); }
+.nav-link { position: relative; padding: 0.4rem 0; font-weight: 600; }
+.nav-link::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 0.3s var(--out); }
+.nav-link:hover::after, .nav-link[aria-current="page"]::after { transform: scaleX(1); }
+.menu { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; }
+.menu[open] { animation: feed 0.4s steps(12); }
 
-  html {
-    -webkit-text-size-adjust: 100%;
-    text-rendering: optimizeLegibility;
-    color-scheme: light;
-  }
-  html.dark {
-    color-scheme: dark;
-  }
+/* A page feeds out of the printer when you move between pages. */
+.feed { animation: feed 0.45s steps(14); }
+@keyframes feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 
-  body {
-    @apply bg-background text-foreground font-sans;
-    font-size: 1.0625rem;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    overflow-x: clip;
-  }
+/* Hero */
+.hero { position: relative; min-height: max(100svh, 44rem); overflow: clip; padding-top: var(--head); }
+.hero-line { display: block; white-space: nowrap; font-size: 10.7vw; }
+.js .hero-line { animation: widen 0.9s var(--out) both; animation-delay: calc(var(--i) * 90ms); }
+@keyframes widen { from { --w: 50; } }
+.receipt { list-style: none; width: 19.5rem; max-width: 100%; margin: 0; padding: 0; color: var(--ink); position: relative; user-select: none; -webkit-user-select: none; }
+.receipt > li { background: var(--paper); padding: 0.16rem 1.1rem; }
+.receipt[data-live] { cursor: grab; touch-action: pan-y; }
+.receipt[data-live]:active { cursor: grabbing; }
+.receipt[data-live] > li { position: absolute; left: 0; right: 0; top: 0; transform-origin: 0 0; box-shadow: 0 1px 0 var(--paper); will-change: transform; }
+.receipt a { display: flex; justify-content: space-between; gap: 1rem; }
+.receipt a:hover { background: var(--ink); color: var(--paper); box-shadow: 0 0 0 3px var(--ink); }
+.js .receipt:not([data-live]) { visibility: hidden; }
+@media (min-width: 1024px) { .hero-line { font-size: min(7.7vw, 8.2rem); } }
 
-  ::selection {
-    background: var(--brand-soft);
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: 3px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    /* Everything that animates in is simply there. */
-    [data-reveal],
-    [data-rise] {
-      opacity: 1 !important;
-      transform: none !important;
-      translate: none !important;
-      filter: none !important;
-      transition: none !important;
-      animation: none !important;
-    }
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-delay: 0s !important;
-      animation-iteration-count: 1 !important;
-      transition-delay: 0s !important;
-      scroll-behavior: auto !important;
-    }
-  }
-
+/* Work sheets */
+.sheet { position: relative; }
+.sheet-in { min-height: calc(100svh - var(--head)); display: grid; align-content: center; padding-block: clamp(3rem, 6vh, 5rem); transform-origin: 50% 0; }
+.sheet-title { font-size: min(12.4vw, 10.5rem); white-space: nowrap; --w: 62; }
+.js .sheet-title { transition: --w 0.9s var(--out); }
+.js .sheet[data-seen] .sheet-title, html:not(.js) .sheet-title { --w: var(--to, 110); }
+.shot { display: block; overflow: hidden; border: 3px solid var(--fg); background: var(--paper); }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: left top; transition: transform 0.7s var(--out); }
+a.shot:hover img { transform: scale(1.03); }
+@media (min-width: 1024px) { .sheet-title { font-size: min(10vw, 10.5rem); } }
+@media (min-width: 1024px) and (min-height: 680px) {
+  .sheet { position: sticky; top: var(--head); }
+  .js .sheet-in { transform: rotate(calc(var(--p, 0) * -2.2deg)) scale(calc(1 - var(--p, 0) * 0.06)); }
 }
 
-/* Reveal and Words (components/reveal.tsx, components/motion/words.tsx).
-   "load" plays at once; "" waits for RevealObserver to add data-in. Hidden
-   only under html.js, which the pre-paint script sets, so pages read fine
-   with JavaScript off. */
-[data-rise] {
-  --rise-y: 24px;
-  --rise-blur: 6px;
-  --rise-dur: 0.8s;
-}
-[data-rise][data-word] {
-  --rise-y: 28px;
-  --rise-blur: 10px;
-  --rise-dur: 0.9s;
-}
-html.js [data-rise=""] {
-  opacity: 0;
-  transform: translateY(var(--rise-y));
-  filter: blur(var(--rise-blur));
-  transition-property: opacity, transform, filter;
-  transition-duration: var(--rise-dur);
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: var(--rise-delay, 0ms);
-}
-html.js [data-rise=""][data-in] {
-  opacity: 1;
-  transform: none;
-  filter: none;
-}
-html.js [data-rise="load"] {
-  animation: rise var(--rise-dur) cubic-bezier(0.22, 1, 0.36, 1) var(--rise-delay, 0ms) backwards;
-}
-@keyframes rise {
-  /* 0.01, not 0: on-load content is the page's largest paint, and Chrome
-     only records it once it is visible. Looks the same. */
-  from {
-    opacity: 0.01;
-    transform: translateY(var(--rise-y));
-    filter: blur(var(--rise-blur));
-  }
-}
+/* Pay */
+.pay { height: 480svh; }
+.pay-in { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; padding-top: calc(var(--head) + clamp(1.5rem, 4vh, 3rem)); padding-bottom: clamp(1.5rem, 4vh, 3rem); transition: background-color 0.12s, color 0.12s; }
+.pay-word { align-self: center; text-align: center; white-space: nowrap; font-size: min(21vw, 58svh); line-height: 0.8; }
+.pay-steps { display: grid; gap: 1rem 2rem; }
+.pay-steps li { border-top: 4px solid var(--line); padding-top: 0.85rem; transition: border-color 0.2s; }
+.pay-steps li[data-on] { border-color: var(--fg); }
+@media (min-width: 1024px) { .pay-steps { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 1023px) { .js .pay-steps { min-height: 9.5rem; } .js .pay-steps li:not([data-now]) { display: none; } }
+html:not(.js) .pay { height: auto; }
+html:not(.js) .pay-in { position: static; height: auto; }
 
-/* The theme switch draws the new theme as a circle (see theme-toggle.tsx). */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-::view-transition-new(root) {
-  z-index: 9999;
-}
+/* Order pad */
+.need { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0 1rem; align-items: start; padding: 1.1rem 0; border-top: 2px solid var(--line); cursor: pointer; }
+.need .box { width: 2rem; height: 2rem; border: 3px solid var(--fg); display: grid; place-items: center; margin-top: 0.1em; }
+.need .box svg { width: 1.7rem; stroke: var(--ink); stroke-width: 5; fill: none; stroke-dasharray: 40; stroke-dashoffset: 40; transition: stroke-dashoffset 0.25s; }
+.need input:checked ~ .box { background: var(--pink); }
+.need input:checked ~ .box svg { stroke-dashoffset: 0; }
+.need input:focus-visible ~ .box { outline: 3px solid var(--fg); outline-offset: 3px; }
+.need .name { --w: 78; transition: --w 0.45s var(--out); }
+.need:hover .name { --w: 92; }
+.need input:checked ~ div .name { --w: 118; }
+.line-in { animation: feed 0.22s steps(4); }
 
-/* ---------- type ---------- */
-@utility type-hero {
-  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 600;
-  /* Two lines at most beside the Atlas on wide screens. */
-  font-size: clamp(3rem, 5.4vw, 5.75rem);
-  line-height: 0.98;
-  letter-spacing: -0.05em;
-}
+/* Forms */
+.field { width: 100%; border: 0; border-bottom: 3px solid var(--ink); background: color-mix(in srgb, var(--ink) 7%, var(--paper)); color: var(--ink); padding: 0.8rem 0.9rem; font-size: 1.0625rem; border-radius: 0; outline: none; }
+.field:focus { background: var(--pink); }
+.field[aria-invalid="true"] { border-bottom-style: dashed; }
+.err { display: inline-block; margin-top: 0.4rem; padding: 0.15rem 0.5rem; background: var(--ink); color: var(--paper); font-size: 0.9375rem; font-weight: 600; }
 
-@utility type-display {
-  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 600;
-  font-size: clamp(2.6rem, 5.6vw, 6rem);
-  line-height: 0.98;
-  letter-spacing: -0.048em;
-}
+/* Work index */
+.row { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1.5rem; padding: 1rem 0; border-top: 2px solid var(--line); }
+.row .name { --w: 80; transition: --w 0.4s var(--out); }
+.row:hover .name, .row:focus-visible .name { --w: 112; }
 
-@utility type-section {
-  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 600;
-  font-size: clamp(2.2rem, 5vw, 5rem);
-  line-height: 1;
-  letter-spacing: -0.045em;
-}
+/* Footer name: the letter under the pointer goes double width. */
+.big-name { display: flex; justify-content: space-between; font-size: 32vw; line-height: 0.74; padding-top: 0.04em; user-select: none; }
+.big-name span { --w: 100; transition: --w 0.5s var(--out); }
 
-@utility type-title {
-  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 600;
-  font-size: clamp(1.75rem, 3vw, 2.625rem);
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-}
+.prose p { margin-top: 1.1rem; }
+.stamp { display: inline-block; border: 5px solid currentColor; padding: 0.35rem 1rem 0.25rem; transform: rotate(-6deg); }
 
-@utility type-card {
-  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 1.375rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
-@utility type-lead {
-  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
-  line-height: 1.6;
-  color: var(--muted-foreground);
-}
-
-/* Emphasis from the same family: lighter and in the supporting ink. */
-@utility type-soft {
-  font-weight: 300;
-  color: var(--muted-foreground);
-}
-
-/* Small technical metadata: a year, a stack, a state. Sentence case. */
-@utility meta {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  letter-spacing: 0;
-  color: var(--muted-foreground);
-}
-
-/* ---------- surfaces ---------- */
-@utility glass {
-  background-color: var(--glass);
-  /* Unprefixed only: with both written, the build keeps just the -webkit-
-     one, which Chrome ignores. */
-  backdrop-filter: blur(40px) saturate(180%);
-  @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--surface);
-    backdrop-filter: none;
-  }
-}
-
-@utility shadow-soft {
-  box-shadow: var(--shadow-soft);
-}
-
-/* Generated artwork, adapted to the light field (see --art-filter). */
-@utility art {
-  filter: var(--art-filter);
-  mix-blend-mode: var(--art-blend);
-}
-
-/* A soft green light. */
-@utility glow {
-  background: radial-gradient(closest-side, var(--fog-strong), transparent);
-  pointer-events: none;
-}
-
-/* ---------- scenes (components/scene.tsx) ---------- */
-/* A scene never paints a hard rectangle. Its light is a large radial field
-   at --lx/--ly; its edges fade that light out over a 20 to 35vh bridge, so
-   the next scene picks up the same canvas. */
-.scene {
-  position: relative;
-  isolation: isolate;
-}
-.scene-atmos {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-  /* Every scene's light and texture fade out before its edges, so no seam
-     shows where one scene ends and the next begins. */
-  --edge-fade: min(18vh, 180px);
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent);
-}
-.scene-atmos::before {
-  content: "";
-  position: absolute;
-  inset: -20vh 0;
-  background:
-    radial-gradient(60% 55% at var(--lx, 70%) var(--ly, 30%), var(--fog-strong), transparent 70%),
-    radial-gradient(40% 40% at calc(100% - var(--lx, 70%)) 85%, var(--fog), transparent 70%);
-}
-.scene[data-tone="deep"] .scene-atmos {
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    var(--field) clamp(120px, 25vh, 320px),
-    var(--field) calc(100% - clamp(120px, 25vh, 320px)),
-    transparent
-  );
-}
-.scene[data-tone="clear"] .scene-atmos::before {
-  opacity: 0.45;
-}
-.scene[data-edge="fog"] .scene-atmos {
-  --edge-fade: min(30vh, 300px);
-}
-.scene[data-overlap="true"] {
-  margin-top: clamp(-9rem, -12vh, -4rem);
-}
-.scene-texture {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  mask-image: radial-gradient(70% 60% at var(--lx, 70%) var(--ly, 40%), #000, transparent 75%);
-}
-.scene-texture[data-texture="field"] {
-  background: url("/visuals/textures/technical-field.webp") center / 1100px auto;
-  opacity: 0.55;
-  filter: var(--art-filter);
-  mix-blend-mode: var(--art-blend);
-}
-.scene-texture[data-texture="grid"] {
-  background-image:
-    linear-gradient(var(--border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: 64px 64px;
-}
-.scene-texture[data-texture="contour"] {
-  background-image: repeating-radial-gradient(
-    circle at var(--lx, 70%) var(--ly, 40%),
-    transparent 0 46px,
-    var(--border) 46px 47px
-  );
-}
-@media (max-width: 767px) {
-  /* Phones get simpler vertical shading, and no overlaps that could clip. */
-  .scene[data-overlap="true"] { margin-top: 0; }
-  .scene-texture { opacity: 0.35; }
-}
-
-/* The thread: one fine line carried from scene to scene (object handoff). */
-.thread {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--brand) 18%, var(--brand) 82%, transparent);
-  opacity: 0.35;
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .thread {
-      transform-origin: top;
-      animation: thread-grow linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 45%;
-    }
-  }
-}
-@keyframes thread-grow {
-  from { transform: scaleY(0); }
-}
-
-/* ---------- atlas (components/home/atlas.tsx) ---------- */
-.atlas-node {
-  animation: atlas-wake 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--wake, 900ms) backwards;
-}
-@keyframes atlas-wake {
-  /* `scale`, not transform: Tailwind centres the node with `translate`. */
-  from { opacity: 0; scale: 0.6; }
-}
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
-    /* Scrolling away compresses the Atlas a little as Selected work arrives. */
-    /* Scrolling dives into the Atlas: it grows, softens and lets go, while
-       the headline lifts away a little faster than the page. */
-    .atlas-compress {
-      /* Toward the core of the system, where the descent continues. */
-      transform-origin: 68% 46%;
-      animation: atlas-dive linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 60vh;
-    }
-    .hero-copy {
-      animation: hero-lift linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 80vh;
-    }
-  }
-}
-@keyframes atlas-dive {
-  70% { opacity: 0.6; }
-  /* Transform and opacity only: both stay on the GPU while scrolling. */
-  to { transform: scale(2.4); opacity: 0; }
-}
-@keyframes hero-lift {
-  to { transform: translateY(-14vh); opacity: 0; }
-}
-
-/* A local light under the pointer (components/motion/pointer-light.tsx).
-   Only where there is a fine pointer and motion is welcome. */
-.pointer-light {
-  display: none;
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .pointer-light {
-    display: block;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: var(--pl-on, 0);
-    transition: opacity 400ms ease;
-    background: radial-gradient(130px circle at var(--px, 50%) var(--py, 50%), var(--fog-strong), transparent 70%);
-    /* Fade out toward every edge, so the light never stops at the box. */
-    mask-image:
-      linear-gradient(to right, transparent, #000 18%, #000 82%, transparent),
-      linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
-    mask-composite: intersect;
-  }
-}
-
-/* The route line: a short green line across the top on navigation. */
-.route-line {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 60;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--brand), var(--brand-bright), transparent);
-  transform-origin: left;
-  animation: route-line 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-@keyframes route-line {
-  0% { transform: scaleX(0); opacity: 1; }
-  70% { transform: scaleX(1); opacity: 1; }
-  100% { transform: scaleX(1); opacity: 0; }
-}
-
-/* A drawn line: strokes with pathLength="1" draw in from nothing. */
-.draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media print {
-  .no-print { display: none !important; }
-}
-
-/* A screenshot arrives through a widening mask, not a floating card. */
-html.js .mask-reveal[data-rise=""] {
-  clip-path: inset(0 0 0 22%);
-  transition-property: opacity, transform, filter, clip-path;
-  transition-duration: 1.1s;
-}
-html.js .mask-reveal[data-rise=""][data-in] {
-  clip-path: inset(-12%);
-}
-
-/* The real portrait, kept true to the person but pulled into the green
-   field: monochrome with a faint green cast. */
-.portrait {
-  filter: grayscale(1) sepia(0.25) hue-rotate(85deg) saturate(1.2) contrast(1.05) brightness(0.88);
-  mask-image: radial-gradient(120% 95% at 50% 35%, #000 55%, transparent 100%);
-}
-
-/* Contact success: the path completes, then the source lights. */
-.sent-line {
-  stroke-dasharray: 1;
-  animation: draw-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.sent-dot {
-  animation: fade-in 400ms ease 700ms both;
-}
-@keyframes draw-in { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes fade-in { from { opacity: 0; } }
-
-/* Print: the resume (and any page) on white paper, in ink. */
-@media print {
-  :root,
-  .dark {
-    --background: #ffffff;
-    --field: #ffffff;
-    --surface: #ffffff;
-    --foreground: #0b140f;
-    --muted-foreground: #3d4f44;
-    --border: rgba(0, 0, 0, 0.15);
-    --border-strong: rgba(0, 0, 0, 0.3);
-    --brand: #06603a;
-    --fog: transparent;
-    --fog-strong: transparent;
-  }
-  html { color-scheme: light; }
-  .scene-atmos, .thread { display: none; }
-  a { text-decoration: none; }
-}
-
-/* ---------- curtain footer (components/site-footer.tsx) ---------- */
-/* The page lifts like a curtain off the footer, which waits underneath.
-   Sticky only where the footer fits on screen, or its top would never show. */
-.curtain {
-  position: relative;
-  z-index: 1;
-  background: var(--background);
-  overflow: clip;
-  border-bottom-left-radius: 2rem;
-  border-bottom-right-radius: 2rem;
-  box-shadow: 0 1px 0 var(--border-strong), 0 50px 90px -40px rgba(0, 0, 0, 0.55);
-}
-.site-footer {
-  position: relative;
-  z-index: 0;
-  background:
-    radial-gradient(60% 80% at 20% 100%, var(--fog-strong), transparent 70%),
-    var(--field);
-}
-@media (min-width: 768px) and (min-height: 760px) {
-  .site-footer {
-    position: sticky;
-    bottom: 0;
-  }
-}
-.footer-name-base {
-  fill: var(--border-strong);
-}
-.footer-name-lit {
-  fill: var(--brand);
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .footer-name-lit {
-      animation: name-fill linear both;
-      /* Tied to the end of the page itself, so the last pixel of scroll is
-         always the last letter, whatever the footer and screen heights. */
-      animation-timeline: scroll(root);
-      animation-range: calc(100% - 70vh) 100%;
-    }
-  }
-}
-@keyframes name-fill {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-@media print {
-  .curtain { box-shadow: none; border-radius: 0; }
-}
-
-/* ---------- immersive scroll (home) ---------- */
-/* Words that light up line by line as they pass up the screen. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .scrub-word {
-      animation: scrub-word linear both;
-      animation-timeline: view();
-      animation-range: cover 12% cover 42%;
-    }
-  }
-}
-@keyframes scrub-word {
-  from { opacity: 0.16; }
-}
-
-/* The GitHub year sweeps in left to right as one animation, not one per
-   square: hundreds of scroll-linked animations cost more than they show. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .heat [role="img"] {
-      animation: heat-sweep linear both;
-      animation-timeline: view();
-      animation-range: entry 20% cover 40%;
-    }
-  }
-}
-@keyframes heat-sweep {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
-}
-
-/* The hero loop fades in over its identical poster once it can play. */
-.hero-video { opacity: 0; transition: opacity 800ms ease; }
-.hero-video.is-playing { opacity: 1; }
-
-/* The descent (components/home/system-descent.tsx) is a scroll-driven film;
-   with reduced motion it is just the still of the stack, at its own height. */
-/* On wide screens with motion, the descent starts under the hero, so the
-   hero's dive and the clip are one shot. */
-.descent { height: 240vh; }
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .descent { height: 340vh; margin-top: -100vh; z-index: 0; }
-  #hero { z-index: 10; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .descent { height: auto; }
-  .descent-sticky { opacity: 1 !important; }
-  .descent-sticky { position: relative; height: auto; aspect-ratio: 16 / 9; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .descent-caption { display: none; }
-}
-
-/* ---------- layers (home) ---------- */
-/* A layer's dot lights once as its scene arrives: a status turning live. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .layer-tag .layer-dot {
-      animation: layer-live linear both;
-      animation-timeline: view();
-      animation-range: entry 40% entry 100%;
-    }
-  }
-}
-@keyframes layer-live {
-  from { background: var(--border-strong); box-shadow: none; }
-  to { box-shadow: 0 0 0 4px var(--brand-soft); }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .sheet { position: relative !important; top: auto !important; }
+  .js .sheet-in { transform: none !important; }
+  .sheet-title { --w: var(--to, 110) !important; }
+  .pay { height: auto; }
+  .pay-in { position: static; height: auto; gap: 3rem; padding-block: 6rem; }
+  .js .pay-steps li:not([data-now]) { display: block; }
+  .js .receipt:not([data-live]) { visibility: visible; }
 }
 
-/* GitHub: a scan line leads the sweep across the year. */
-.heat-scan { display: none; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .heat-scan {
-      display: block;
-      position: absolute;
-      inset: -8px 0;
-      pointer-events: none;
-      animation: heat-scan linear both;
-      animation-timeline: view();
-      animation-range: entry 20% cover 40%;
-    }
-    .heat-scan::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: 2px;
-      background: var(--brand-bright);
-      box-shadow: 0 0 18px 4px var(--fog-strong);
-    }
-  }
+@media print {
+  .no-print, .site-head, footer { display: none !important; }
+  body, .on-paper { background: #fff; }
+  @page { margin: 14mm; }
 }
-@keyframes heat-scan {
-  from { translate: 0 0; opacity: 1; }
-  92% { opacity: 1; }
-  to { translate: 100% 0; opacity: 0; }
-}
-
-/* How I think: each habit is a check that closes into a tick on arrival. */
-.check-ring, .check-tick { stroke-dasharray: 1; stroke-dashoffset: 0; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .check-ring, .check-tick {
-      animation: check-draw linear both;
-      animation-timeline: view();
-    }
-    .check-ring { animation-range: entry 60% cover 30%; }
-    .check-tick { animation-range: cover 28% cover 40%; }
-  }
-}
-@keyframes check-draw { from { stroke-dashoffset: 1; } }
-
-/* Range as a release board (components/home/range.tsx). */
-@media (hover: hover) {
-  .range-lanes:hover .range-lane:not(:hover) { opacity: 0.35; }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .range-line {
-      animation: range-line linear both;
-      animation-timeline: view();
-      animation-range: entry 30% cover 45%;
-    }
-  }
-}
-@keyframes range-line { from { transform: scaleX(0); } }

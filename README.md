@@ -6,7 +6,7 @@ deployed on Vercel.
 ## Stack
 
 - **Next.js 16** (App Router, Turbopack) + **React 19**
-- **Tailwind CSS 4** + shadcn/ui (Radix primitives)
+- **Tailwind CSS 4** for layout, one stylesheet of tokens and parts (`app/globals.css`)
 - **TypeScript 6**, ESLint 9 (flat config)
 - pnpm
 
@@ -39,15 +39,17 @@ Features degrade individually rather than failing the build.
 | --- | --- | --- |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `CONTACT_TO` | `/api/contact` | Contact form returns 500 |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Contact form bot check | The other spam checks stand alone |
-| `GITHUB_TOKEN` | GitHub activity on the home page (no scopes needed) | The section is left out |
+| `GITHUB_TOKEN` | Reading Project Mouse releases (no scopes needed) | GitHub's lower anonymous rate limit applies |
 | `NEXT_PUBLIC_RESUME_LINK` | "Download PDF" on `/resume` and `/about` | Only "Print or save as PDF" is offered |
 
 ## Design
 
-The design source of truth is [`docs/portfolio-vision/`](docs/portfolio-vision/)
-(The Living Systems Garden). Generated artwork sources stay there; the site
-serves optimised copies from `public/`, listed in
-[`runtime-derivatives.md`](docs/portfolio-vision/assets/runtime-derivatives.md).
+The design is "Triplicate": a carbon-copy bill book in exactly three colours.
+Read [`docs/design-direction.md`](docs/design-direction.md) before changing how
+anything looks. `docs/portfolio-vision/` and `docs/superpowers/` describe
+earlier versions of the site.
+
+Tests: `pnpm test`, or `PW_CHANNEL=chrome pnpm test` to use an installed Chrome.
 
 ## Credits
 

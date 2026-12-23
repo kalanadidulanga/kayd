@@ -1,89 +1,37 @@
 import Link from "next/link";
 
-import { SocialLinks } from "@/config/socials";
-import { routesConfig } from "@/config/routes";
+import { BigName } from "@/components/big-name";
 import { profile } from "@/config/profile";
+import { SocialLinks } from "@/config/socials";
 
-
-// Width of the name at 148px, about 62.5 units a character, so stretching
-// it to the full width keeps the letters close to their own proportions.
-const NAME_WIDTH = Math.round(profile.displayName.length * 62.5);
-
-/** The name, set as SVG text stretched to exactly the width it is given. */
-function Name({ className }: { className?: string }) {
-  return (
-    <svg viewBox={`0 0 ${NAME_WIDTH} 150`} aria-hidden="true" className={className}>
-      <text x="0" y="122" textLength={NAME_WIDTH} lengthAdjust="spacingAndGlyphs" className="font-sans text-[148px] font-semibold tracking-tight">
-        {profile.displayName}
-      </text>
-    </svg>
-  );
-}
-
-/**
- * The footer waits under the page: the content above lifts away like a
- * curtain (see .curtain in globals.css) and reveals it. As it lifts, the
- * name fills with green from left to right, driven by the scroll itself.
- * Where scroll timelines are missing, or motion is reduced, the name is
- * simply green.
- */
 export function SiteFooter() {
-  const email = SocialLinks.find((s) => s.link.startsWith("mailto:"));
+  const mail = SocialLinks.find((s) => s.link.startsWith("mailto:"))!;
   return (
-    <footer className="site-footer no-print">
-      <div className="container pt-16 md:pt-20">
-        <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
-          <div>
-            <p className="type-title">Thanks for reading this far.</p>
-            <p className="mt-3 max-w-sm text-[15px] text-muted-foreground">
-              {profile.name}, full stack engineer. Built with Next.js, Motion and Lenis.
-            </p>
-            {email ? (
-              <a href={email.link} className="mt-5 inline-block text-[15px] text-brand hover:underline">
-                {email.link.replace("mailto:", "")}
+    <footer className="on-ink overflow-hidden">
+      <div className="wrap grid gap-12 pb-14 pt-20 md:grid-cols-[1fr_auto] md:items-end md:pt-28">
+        <div>
+          <p className="lead">Tell me what needs to work better.</p>
+          <a href={mail.link} className="d link mt-4 inline-block text-[clamp(1.05rem,3.6vw,3.4rem)] leading-[1.15]" style={{ "--w": 82 } as React.CSSProperties}>
+            {mail.link.replace("mailto:", "")}
+          </a>
+        </div>
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 md:flex-col md:text-right">
+          {SocialLinks.filter((s) => s !== mail).map((s) => (
+            <li key={s.name}>
+              <a href={s.link} target="_blank" rel="noreferrer" className="link inline-block py-1">
+                {s.name}
               </a>
-            ) : null}
-          </div>
-          <nav aria-label="Footer">
-            <ul className="space-y-2.5 text-[15px]">
-              {routesConfig.mainNav.map((item) => (
-                <li key={item.href}>
-                  <Link href={item.href} className="text-muted-foreground transition-colors hover:text-foreground">
-                    {item.title}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link href="/resume" className="text-muted-foreground transition-colors hover:text-foreground">
-                  Resume
-                </Link>
-              </li>
-            </ul>
-          </nav>
-          <ul className="space-y-2.5 text-[15px]">
-            {SocialLinks.filter((s) => !s.link.startsWith("mailto:")).map((item) => (
-              <li key={item.name}>
-                <Link
-                  href={item.link}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2.5 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <item.icon aria-hidden="true" className="h-4 w-4" />
-                  {item.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="relative mt-14 md:mt-16">
-          <Name className="footer-name-base w-full" />
-          <Name className="footer-name-lit absolute inset-0 w-full" />
-        </div>
-
-        <p className="meta border-t border-border py-6">© {new Date().getFullYear()} {profile.displayName}</p>
+            </li>
+          ))}
+          <li>
+            <Link href="/resume" className="link inline-block py-1">
+              Resume
+            </Link>
+          </li>
+        </ul>
       </div>
+      <p className="wrap pb-6">{profile.name}</p>
+      <BigName />
     </footer>
   );
 }

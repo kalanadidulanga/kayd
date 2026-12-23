@@ -6,7 +6,7 @@ import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
-import { cn } from "@/lib/utils";
+import { services } from "@/config/services";
 import { INTENTS, contactSchema } from "@/lib/contact";
 
 type Values = z.infer<typeof contactSchema>;
@@ -30,14 +30,11 @@ const INTENT_LABELS: Record<(typeof INTENTS)[number], string> = {
   question: "A question",
 };
 
-const field =
-  "w-full rounded-xl border border-border-strong bg-background/60 px-4 text-[16px] text-foreground outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground focus:border-brand focus:shadow-[0_0_0_4px_var(--brand-soft)] aria-[invalid=true]:border-destructive";
 
 /**
  * The contact form. Labels are always visible; each field checks itself once
  * touched; sending shows a pending state; a failure keeps everything typed
- * and says what to do next. The line beside it completes one segment per
- * valid field, and only the real reply from the server shows success.
+ * and says what to do next. Only the real reply from the server shows success.
  */
 export function ContactForm({ email }: { email: string }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
@@ -55,9 +52,15 @@ export function ContactForm({ email }: { email: string }) {
     defaultValues: { name: "", email: "", message: "", intent: "" },
   });
   const { errors } = form.formState;
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const values = form.watch();
-  const valid = (["name", "email", "message"] as const).filter((k) => contactSchema.shape[k].safeParse(values[k]).success).length;
+
+  // A ticket from the home page arrives as ?need=pos,mobile.
+  useEffect(() => {
+    const need = new URLSearchParams(window.location.search).get("need")?.split(",") ?? [];
+    const titles = services.filter((s) => need.includes(s.icon)).map((s) => s.title);
+    if (!titles.length || form.getValues("message")) return;
+    form.setValue("intent", "project");
+    form.setValue("message", `I need:\n${titles.map((t) => `1 x ${t}`).join("\n")}\n\n`);
+  }, [form]);
 
   function renderTurnstile() {
     if (TURNSTILE_KEY && widget.current && !widget.current.childElementCount) {
@@ -100,15 +103,11 @@ export function ContactForm({ email }: { email: string }) {
 
   if (status === "sent") {
     return (
-      <div role="status" className="py-10">
-        <svg aria-hidden="true" viewBox="0 0 240 24" className="h-6 w-60 text-brand">
-          <path d="M2 12 H200" pathLength={1} className="sent-line" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <circle cx="214" cy="12" r="6" className="sent-dot" fill="currentColor" />
-        </svg>
-        <p className="type-title mt-8">Message sent.</p>
-        <p className="mt-3 max-w-md text-muted-foreground">It is in my inbox now. Replies go to the email address you gave.</p>
-        <button type="button" onClick={() => setStatus("idle")} className="mt-8 text-brand hover:underline">
-          Send another message
+      <div role="status" className="py-8">
+        <p className="stamp d d-lg feed bg-pink">Received</p>
+        <p className="lead mt-10 max-w-md">Your message is in my inbox. Replies go to the email address you gave.</p>
+        <button type="button" onClick={() => setStatus("idle")} className="link mt-6">
+          Write another
         </button>
       </div>
     );
@@ -127,33 +126,25 @@ export function ContactForm({ email }: { email: string }) {
       aria-busy={status === "sending"}
       className="relative"
     >
-      {/* One segment of the path completes for each valid required field. */}
-      <span aria-hidden="true" className="absolute -left-6 top-2 bottom-2 hidden w-px bg-border md:block">
-        <span
-          className="absolute inset-x-0 top-0 origin-top bg-brand transition-[height] duration-500 ease-cine"
-          style={{ height: `${(valid / 3) * 100}%` }}
-        />
-      </span>
-
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
-          <label htmlFor="name" className="block text-[15px] font-medium">
+          <label htmlFor="name" className="block font-semibold">
             Name
           </label>
-          <input id="name" autoComplete="name" aria-invalid={!!errors.name} aria-describedby={describe("name")} className={cn(field, "mt-2 h-12")} {...form.register("name")} />
+          <input id="name" autoComplete="name" aria-invalid={!!errors.name} aria-describedby={describe("name")} className={"field mt-2"} {...form.register("name")} />
           {errors.name ? (
-            <p id="name-error" className="mt-2 text-sm text-destructive">
+            <p id="name-error" className="err">
               {errors.name.message}
             </p>
           ) : null}
         </div>
         <div>
-          <label htmlFor="email" className="block text-[15px] font-medium">
+          <label htmlFor="email" className="block font-semibold">
             Email
           </label>
-          <input id="email" type="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={describe("email")} className={cn(field, "mt-2 h-12")} {...form.register("email")} />
+          <input id="email" type="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={describe("email")} className={"field mt-2"} {...form.register("email")} />
           {errors.email ? (
-            <p id="email-error" className="mt-2 text-sm text-destructive">
+            <p id="email-error" className="err">
               {errors.email.message}
             </p>
           ) : null}
@@ -161,14 +152,14 @@ export function ContactForm({ email }: { email: string }) {
       </div>
 
       <fieldset className="mt-7">
-        <legend className="text-[15px] font-medium">
-          What is it about? <span className="font-normal text-muted-foreground">Optional</span>
+        <legend className="font-semibold">
+          What is it about? <span className="font-normal">Optional</span>
         </legend>
         <div className="mt-3 flex flex-wrap gap-2">
           {INTENTS.map((intent) => (
             <label key={intent} className="cursor-pointer">
               <input type="radio" value={intent} className="peer sr-only" {...form.register("intent")} />
-              <span className="inline-flex rounded-full border border-border-strong px-4 py-2 text-[14px] text-muted-foreground transition-colors peer-checked:border-brand peer-checked:bg-brand peer-checked:text-on-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand hover:border-brand">
+              <span className="inline-flex min-h-11 items-center border-2 border-ink px-4 transition-colors hover:bg-pink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
                 {INTENT_LABELS[intent]}
               </span>
             </label>
@@ -177,7 +168,7 @@ export function ContactForm({ email }: { email: string }) {
       </fieldset>
 
       <div className="mt-7">
-        <label htmlFor="message" className="block text-[15px] font-medium">
+        <label htmlFor="message" className="block font-semibold">
           Message
         </label>
         <textarea
@@ -185,11 +176,11 @@ export function ContactForm({ email }: { email: string }) {
           rows={6}
           aria-invalid={!!errors.message}
           aria-describedby={describe("message")}
-          className={cn(field, "mt-2 min-h-40 py-3 leading-relaxed")}
+          className={"field mt-2 min-h-48 leading-relaxed"}
           {...form.register("message")}
         />
         {errors.message ? (
-          <p id="message-error" className="mt-2 text-sm text-destructive">
+          <p id="message-error" className="err">
             {errors.message.message}
           </p>
         ) : null}
@@ -212,7 +203,7 @@ export function ContactForm({ email }: { email: string }) {
       ) : null}
 
       {error ? (
-        <p role="alert" className="mt-6 rounded-xl border border-destructive/40 px-4 py-3 text-[15px] text-destructive">
+        <p role="alert" className="mt-6 bg-ink px-4 py-3 font-semibold text-paper">
           {error}
         </p>
       ) : null}
@@ -221,11 +212,11 @@ export function ContactForm({ email }: { email: string }) {
         <button
           type="submit"
           disabled={status === "sending"}
-          className="inline-flex h-12 items-center rounded-full bg-brand px-7 text-[15px] font-medium text-on-brand transition-transform duration-200 ease-cine active:scale-[0.98] disabled:opacity-70"
+          className="key bg-pink disabled:opacity-70"
         >
           {status === "sending" ? "Sending…" : "Send message"}
         </button>
-        <p className="text-sm text-muted-foreground">Sent straight to my email. Nothing is stored on this site.</p>
+        <p className="text-[0.95rem]">Sent straight to my email. Nothing is stored on this site.</p>
       </div>
     </form>
   );

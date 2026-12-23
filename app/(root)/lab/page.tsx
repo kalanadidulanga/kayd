@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import { Scene, SceneHeading, Cue } from "@/components/scene";
-import { PixelField } from "@/components/lab/pixel-field";
+import { Donut } from "@/components/lab/donut";
 import { Experiences } from "@/config/experience";
 import { lab, type LabEntry } from "@/config/lab";
 import { skillLabel } from "@/lib/skills";
-import { projectYears } from "@/lib/work";
+import { projectCover } from "@/lib/work";
 
 export const metadata: Metadata = {
   title: "Lab",
@@ -17,92 +16,76 @@ export const metadata: Metadata = {
 
 const entries = lab.flatMap((l) => Experiences.filter((e) => e.id === l.project).map((e) => ({ ...l, e })));
 
-function Entry({ e, input, why }: LabEntry & { e: (typeof Experiences)[number] }) {
-  return (
-    <li data-rise="" className="grid gap-4 border-t border-border py-8 md:grid-cols-12 md:gap-8">
-      <div className="md:col-span-4">
-        <h3 className="type-card">{e.companyName}</h3>
-        <p className="meta mt-2">{e.websiteLink ? "Online" : "No live version"}, {projectYears(e)}</p>
-      </div>
-      <div className="md:col-span-5">
-        <p>{e.shortDescription}</p>
-        {why ? <p className="mt-3 text-[15px] text-muted-foreground">Why: {why}</p> : null}
-        <dl className="meta mt-4 grid gap-1">
-          {input ? (
-            <div className="flex gap-2">
-              <dt>Input:</dt>
-              <dd>{input}</dd>
-            </div>
-          ) : null}
-          <div className="flex gap-2">
-            <dt>Built with:</dt>
-            <dd>{e.techStack.map(skillLabel).join(", ")}</dd>
-          </div>
-        </dl>
-      </div>
-      <div className="flex flex-wrap gap-x-6 gap-y-2 md:col-span-3 md:flex-col md:items-end">
-        {e.websiteLink ? (
-          <Link href={e.websiteLink} target="_blank" rel="noreferrer" className="text-brand">
-            <Cue>Open it</Cue>
-          </Link>
-        ) : null}
-        {e.githubLink ? (
-          <Link href={e.githubLink} target="_blank" rel="noreferrer" className="text-[15px] hover:text-brand">
-            Source
-          </Link>
-        ) : null}
-        <Link href={`/work/${e.id}`} className="text-[15px] text-muted-foreground hover:text-brand">
-          Project page
-        </Link>
-      </div>
-    </li>
-  );
-}
-
-const SECTIONS: { kind: LabEntry["kind"]; title: string; lead: string }[] = [
-  { kind: "experiment", title: "Running experiments", lead: "Games and animations you can open and use." },
-  { kind: "tool", title: "Small tools", lead: "Utilities that do one job." },
-  { kind: "archive", title: "Archive", lead: "Earlier practice, kept for what it taught." },
+const SECTIONS: { kind: LabEntry["kind"]; title: string; tone: string }[] = [
+  { kind: "experiment", title: "To play with", tone: "on-paper" },
+  { kind: "tool", title: "To use", tone: "on-pink" },
+  { kind: "archive", title: "Kept from earlier", tone: "on-paper" },
 ];
 
 export default function LabPage() {
   return (
     <>
-      <Scene as="header" light={[70, 40]} edge="fog" className="pb-8 pt-36 md:pt-44">
-        <div className="container grid items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <h1 data-rise="load" className="type-display">
+      <header className="on-ink pt-[var(--head)]">
+        <div className="wrap grid min-h-[calc(100svh-var(--head))] items-center gap-10 py-12 lg:grid-cols-2">
+          <div>
+            <h1 className="d d-xl" style={{ "--w": 150 } as React.CSSProperties}>
               Lab
             </h1>
-            <p data-rise="load" className="type-lead mt-6 max-w-md">
-              Small things I build to learn and to play. The field here is one of them: move a pointer across it and it
-              wakes up around you.
-            </p>
+            <p className="lead mt-6 max-w-[36ch]">Small things I build to learn and to play. Start with the donut: grab it and give it a spin.</p>
           </div>
-          <div data-rise="load" className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-border lg:col-span-7">
-            <Image src="/visuals/system/lab-staging.webp" alt="" fill priority sizes="(min-width: 1024px) 58vw, 100vw" className="art object-cover opacity-45" />
-            <PixelField className="absolute inset-0 h-full w-full" />
-            <p className="meta absolute bottom-4 left-4">Cursor field, canvas. Still under reduced motion.</p>
+          <div className="flex justify-center">
+            <Donut />
           </div>
         </div>
-      </Scene>
-
-      {SECTIONS.map((s, i) => {
-        const items = entries.filter((x) => x.kind === s.kind);
-        if (!items.length) return null;
-        return (
-          <Scene key={s.kind} id={s.kind} tone={i === 1 ? "deep" : "canvas"} light={[i % 2 ? 20 : 80, 30]} className="py-20 md:py-28">
-            <div className="container">
-              <SceneHeading title={s.title} lead={s.lead} className="mb-8 md:mb-10" />
-              <ul className="border-b border-border">
-                {items.map((x) => (
-                  <Entry key={x.project} {...x} />
-                ))}
-              </ul>
-            </div>
-          </Scene>
-        );
-      })}
+      </header>
+      {SECTIONS.map((s) => (
+        <section key={s.kind} id={s.kind} aria-labelledby={`${s.kind}-title`} className={`${s.tone} band`}>
+          <div className="wrap">
+            <h2 id={`${s.kind}-title`} className="d d-lg mb-10">
+              {s.title}
+            </h2>
+            <ul>
+              {entries
+                .filter((x) => x.kind === s.kind)
+                .map(({ e, input, why }) => {
+                  const cover = projectCover(e);
+                  return (
+                    <li key={e.id} className="grid gap-x-12 gap-y-6 border-t-2 border-[var(--line)] py-8 md:grid-cols-[1fr_20rem]">
+                      <div>
+                        <h3 className="d d-md">{e.companyName}</h3>
+                        <p className="mt-3 max-w-[60ch]">{e.shortDescription}</p>
+                        {why ? <p className="mt-2 max-w-[60ch]">{why}</p> : null}
+                        <p className="print mt-4">
+                          {input ? `${input}. ` : ""}Built with {e.techStack.map(skillLabel).join(", ")}.
+                        </p>
+                        <div className="mt-5 flex flex-wrap items-center gap-6">
+                          {e.websiteLink ? (
+                            <a href={e.websiteLink} target="_blank" rel="noreferrer" className="key">
+                              Open it
+                            </a>
+                          ) : null}
+                          <Link href={`/work/${e.id}`} className="link">
+                            Project page
+                          </Link>
+                          {e.githubLink ? (
+                            <a href={e.githubLink} target="_blank" rel="noreferrer" className="link">
+                              Source code
+                            </a>
+                          ) : null}
+                        </div>
+                      </div>
+                      {cover ? (
+                        <div className="relative aspect-[16/10] border-[3px] border-ink">
+                          <Image src={cover} alt={`${e.companyName} screenshot`} fill sizes="20rem" className="object-cover object-top" />
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+            </ul>
+          </div>
+        </section>
+      ))}
     </>
   );
 }

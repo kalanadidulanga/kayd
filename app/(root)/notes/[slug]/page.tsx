@@ -3,21 +3,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Scene } from "@/components/scene";
 import { Experiences } from "@/config/experience";
-import { publishedNotes } from "@/config/notes";
+import { publishedNotes, type NoteBlock } from "@/config/notes";
+import { profile } from "@/config/profile";
+import { siteConfig } from "@/config/site";
+import { formatDate } from "@/lib/utils";
 
-interface NotePageProps {
+interface NoteProps {
   params: Promise<{ slug: string }>;
 }
-
-export const dynamicParams = false;
 
 export function generateStaticParams() {
   return publishedNotes.map((n) => ({ slug: n.slug }));
 }
 
-export async function generateMetadata({ params }: NotePageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: NoteProps): Promise<Metadata> {
   const { slug } = await params;
   const note = publishedNotes.find((n) => n.slug === slug);
   if (!note) return {};
@@ -25,113 +25,82 @@ export async function generateMetadata({ params }: NotePageProps): Promise<Metad
     title: note.title,
     description: note.summary,
     alternates: { canonical: `/notes/${note.slug}` },
-    openGraph: { type: "article", title: `${note.title} | KayD`, description: note.summary, publishedTime: note.published },
+    openGraph: { type: "article", siteName: "KayD", title: note.title, description: note.summary, publishedTime: note.published, modifiedTime: note.updated },
   };
 }
 
-function date(iso: string) {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+function Block({ block }: { block: NoteBlock }) {
+  switch (block.type) {
+    case "p":
+      return <p>{block.text}</p>;
+    case "h2":
+      return (
+        <h2 id={block.id} className="d d-md mt-14">
+          {block.text}
+        </h2>
+      );
+    case "code":
+      return (
+        <pre tabIndex={0} className="on-ink print mt-6 overflow-x-auto p-5">
+          <code>{block.code}</code>
+        </pre>
+      );
+    case "figure":
+      return (
+        <figure className="mt-8">
+          <Image src={block.src} alt={block.alt} width={block.width} height={block.height} className="h-auto w-full border-[3px] border-ink" />
+          <figcaption className="mt-3">{block.caption}</figcaption>
+        </figure>
+      );
+  }
 }
 
-/** A note: a calm 740px reading column. A table of contents appears only for long notes. */
-export default async function NotePage({ params }: NotePageProps) {
+export default async function NotePage({ params }: NoteProps) {
   const { slug } = await params;
-  const index = publishedNotes.findIndex((n) => n.slug === slug);
-  if (index === -1) notFound();
-  const note = publishedNotes[index];
-  const next = publishedNotes[index + 1];
-  const headings = note.body.filter((b) => b.type === "h2");
-  const related = (note.related ?? []).flatMap((id) => Experiences.filter((e) => e.id === id));
-
+  const note = publishedNotes.find((n) => n.slug === slug);
+  if (!note) notFound();
+  const related = Experiences.filter((e) => note.related?.includes(e.id));
+  const ld = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: note.title,
+    description: note.summary,
+    datePublished: note.published,
+    dateModified: note.updated ?? note.published,
+    url: `${siteConfig.url}/notes/${note.slug}`,
+    author: { "@type": "Person", "@id": `${siteConfig.url}/#person`, name: profile.name },
+  }).replace(/</g, "\\u003c");
   return (
-    <Scene as="article" tone="clear" light={[50, 0]} className="pt-36 md:pt-44">
-      <div className="container">
-        <div className="mx-auto max-w-[740px]">
-          <Link href="/notes" className="text-[15px] text-muted-foreground hover:text-foreground">
-            ← All notes
+    <article>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />
+      <header className="on-pink">
+        <div className="wrap pb-14 pt-24 md:pt-32">
+          <Link href="/notes" className="link">
+            All notes
           </Link>
-          <h1 className="type-display mt-10">{note.title}</h1>
-          <p className="type-lead mt-6">{note.summary}</p>
-          <p className="meta mt-6">
-            <time dateTime={note.published}>{date(note.published)}</time>
-            {note.updated ? (
-              <>
-                , updated <time dateTime={note.updated}>{date(note.updated)}</time>
-              </>
-            ) : null}
-            , {note.topics.join(", ")}
+          <h1 className="d d-lg mt-8 max-w-[18ch]">{note.title}</h1>
+          <p className="lead mt-6 max-w-[52ch]">{note.summary}</p>
+          <p className="mt-6">
+            <time dateTime={note.published}>{formatDate(note.published)}</time>
           </p>
-
-          {headings.length >= 4 ? (
-            <nav aria-label="Contents" className="mt-10 border-l border-border-strong pl-5">
-              <ul className="space-y-1.5 text-[15px]">
-                {headings.map((h) => (
-                  <li key={h.id}>
-                    <a href={`#${h.id}`} className="text-muted-foreground hover:text-brand">
-                      {h.text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
-
-          <div className="mt-12 space-y-6 text-[18px] leading-[1.75]">
-            {note.body.map((b, i) => {
-              switch (b.type) {
-                case "p":
-                  return <p key={i}>{b.text}</p>;
-                case "h2":
-                  return (
-                    <h2 key={i} id={b.id} className="type-title scroll-mt-28 pt-6">
-                      {b.text}
-                    </h2>
-                  );
-                case "code":
-                  return (
-                    <pre key={i} tabIndex={0} aria-label={`${b.lang} code`} className="overflow-x-auto rounded-xl border border-border-strong bg-field p-5 font-mono text-[14px] leading-relaxed">
-                      <code>{b.code}</code>
-                    </pre>
-                  );
-                case "figure":
-                  return (
-                    <figure key={i}>
-                      <Image src={b.src} alt={b.alt} width={b.width} height={b.height} sizes="740px" className="h-auto w-full rounded-lg border border-border" />
-                      <figcaption className="meta mt-3">{b.caption}</figcaption>
-                    </figure>
-                  );
-              }
-            })}
-          </div>
-
-          {related.length || next ? (
-            <footer className="mt-20 grid gap-10 border-t border-border pt-10 md:grid-cols-2">
-              {related.length ? (
-                <div>
-                  <h2 className="meta">Related work</h2>
-                  <ul className="mt-3 space-y-2">
-                    {related.map((r) => (
-                      <li key={r.id}>
-                        <Link href={`/work/${r.id}`} className="text-brand hover:underline">
-                          {r.companyName}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {next ? (
-                <div>
-                  <h2 className="meta">Next note</h2>
-                  <Link href={`/notes/${next.slug}`} className="mt-3 block font-medium hover:text-brand">
-                    {next.title}
-                  </Link>
-                </div>
-              ) : null}
-            </footer>
+        </div>
+      </header>
+      <div className="wrap py-16 md:py-24">
+        <div className="prose max-w-[42rem] text-[1.1875rem] leading-[1.65] lg:ml-[16.6%]">
+          {note.body.map((b, i) => (
+            <Block key={i} block={b} />
+          ))}
+          {related.length ? (
+            <aside aria-label="Related work" className="mt-16 border-t-4 border-ink pt-6">
+              {related.map((e) => (
+                <Link key={e.id} href={`/work/${e.id}`} className="key bg-pink">
+                  See the project: {e.companyName}
+                </Link>
+              ))}
+            </aside>
           ) : null}
         </div>
       </div>
-    </Scene>
+    </article>
   );
 }

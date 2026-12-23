@@ -2,23 +2,19 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import { Scene, Cue, LayerTag } from "@/components/scene";
-import { Atlas, AtlasList } from "@/components/home/atlas";
-import { SystemDescent } from "@/components/home/system-descent";
-import { Thinking } from "@/components/home/thinking";
-import { Range } from "@/components/home/range";
-import { GitHubField } from "@/components/home/github-field";
-import { PixelField } from "@/components/lab/pixel-field";
-import { Words } from "@/components/motion/words";
-import { ScrubText } from "@/components/motion/scrub-text";
-import { Experiences } from "@/config/experience";
-import { lab } from "@/config/lab";
-import { now } from "@/config/now";
+import { OrderPad } from "@/components/home/order-pad";
+import { Pay, type PayStep } from "@/components/home/pay";
+import { Receipt, type Roll } from "@/components/home/receipt";
+import { Sheet } from "@/components/home/sheets";
+import { Experiences, type ExperienceInterface } from "@/config/experience";
 import { profile } from "@/config/profile";
+import { services } from "@/config/services";
 import { siteConfig } from "@/config/site";
 import { SocialLinks } from "@/config/socials";
-import { currentRoles } from "@/config/work-history";
+import { currentRoles, formatRange } from "@/config/work-history";
 import { skillLabel, skillUsage } from "@/lib/skills";
+import { siteStats } from "@/lib/stats";
+import { projectCover, projectYears } from "@/lib/work";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -47,181 +43,189 @@ const structuredData = JSON.stringify({
         .slice(0, 15)
         .map((s) => skillLabel(s.name)),
     },
-    {
-      "@type": "WebSite",
-      "@id": `${siteConfig.url}/#website`,
-      url: siteConfig.url,
-      name: siteConfig.name,
-      author: { "@id": `${siteConfig.url}/#person` },
-    },
+    { "@type": "WebSite", "@id": `${siteConfig.url}/#website`, url: siteConfig.url, name: siteConfig.name, author: { "@id": `${siteConfig.url}/#person` } },
   ],
 }).replace(/</g, "\\u003c");
 
-const email = SocialLinks.find((s) => s.link.startsWith("mailto:"))!.link;
-const btnPrimary =
-  "inline-flex h-12 items-center gap-3 rounded-full bg-brand px-6 text-[15px] font-medium text-on-brand transition-transform duration-200 ease-cine active:scale-[0.98]";
+const project = (id: string): ExperienceInterface => {
+  const found = Experiences.find((e) => e.id === id);
+  if (!found) throw new Error(`No project "${id}"`);
+  return found;
+};
 
-function Hero() {
-  const job = jobs[0];
-  return (
-    <Scene as="section" id="hero" data-rail-label="Start" edge="fog" light={[78, 40]} className="flex min-h-[100dvh] flex-col justify-center overflow-x-clip pb-16 pt-28 md:pb-24 md:pt-32">
-      <div className="container pointer-events-none relative z-10">
-        <div className="hero-copy pointer-events-auto max-w-[min(100%,46rem)] lg:max-w-[52%]">
-          <p data-rise="load" className="text-[15px] text-muted-foreground">
-            {profile.displayName}
-          </p>
-          <h1 className="type-hero mt-6 lg:whitespace-nowrap">
-            <Words text="I build software" delay={0.1} />
-            <br className="hidden lg:block" />{" "}
-            <Words text="for the real world." delay={0.34} />
-          </h1>
-          <div data-rise="load" style={{ "--rise-delay": "500ms" } as React.CSSProperties}>
-            <p className="type-lead mt-8 max-w-xl">
-              Web platforms, mobile apps, Windows software and the operational systems behind a business, from the
-              database to the last interaction.
-            </p>
-            {job ? (
-              <p className="mt-5 text-[15px] text-muted-foreground">
-                {job.title} at {job.company}.
-              </p>
-            ) : null}
-            {now.text.trim() ? (
-              <p id="now" className="meta mt-3">
-                Now: {now.text}
-              </p>
-            ) : null}
-            <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-              <Link href="/work" className={btnPrimary}>
-                Explore work
-              </Link>
-              <Link href="/about" className="py-3 text-foreground hover:text-brand">
-                <Cue>About Kalana</Cue>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="relative mt-14 lg:absolute lg:inset-y-0 lg:right-[3vw] lg:mt-0 lg:flex lg:w-[62vw] lg:items-center">
-        <Atlas className="w-full" />
-      </div>
-      <div className="container relative mt-10 lg:hidden">
-        <AtlasList />
-      </div>
-    </Scene>
-  );
-}
+const roll = (key: string, label: string, ids: string[]): Roll => ({
+  key,
+  label,
+  items: ids.map(project).map((e) => ({ id: e.id, name: e.companyName, year: String(e.startDate?.getUTCFullYear() ?? "") })),
+});
+const rolls = [
+  roll("shops", "Shops", ["cloud-erp-pos", "headless-shopify-store", "zeropos", "pos-inventory-system", "online-pharmacy"]),
+  roll("hotels", "Hotels and travel", ["salubrious-resort", "hotel-management-system", "kings-town-hotel", "slpersonalchauffeurs", "bestbirdersl"]),
+  roll("education", "Education", ["student-partner-mobile-app", "operations-crm-platform", "college-lms", "consultancy-website-v2", "uniguru"]),
+  roll("own", "Myself", ["kendara", "project-mouse", "snake-game", "kayd-invoice-studio", "2048-game", "ascii-donut-animation"]),
+];
 
-function LabSignal() {
-  const experiments = lab
-    .filter((l) => l.kind === "experiment")
-    .flatMap((l) => Experiences.filter((e) => e.id === l.project));
-  return (
-    <Scene id="lab-signal" data-rail-label="Lab" light={[80, 50]} overlap>
-      <div className="container grid items-center gap-12 lg:grid-cols-12">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl lg:col-span-7 [mask-image:radial-gradient(85%_85%_at_50%_50%,#000_60%,transparent)]">
-          <Image src="/visuals/system/lab-staging.webp" alt="" fill sizes="(min-width: 1024px) 55vw, 100vw" className="art object-cover opacity-85" />
-          <PixelField className="absolute inset-0 h-full w-full" />
-          <p className="meta absolute bottom-6 left-8">Staging bench. Move a pointer across it.</p>
-        </div>
-        <div data-rise="" className="lg:col-span-5">
-          <LayerTag layer="staging" name="lab" className="mb-5" />
-          <h2 className="type-section">From the Lab</h2>
-          <p className="type-lead mt-6">Small things I build to learn and to play: games, animations and small tools.</p>
-          <ul className="mt-8 border-t border-border">
-            {experiments.map((e) => (
-              <li key={e.id} className="border-b border-border">
-                <Link href={`/work/${e.id}`} className="flex items-baseline justify-between gap-4 py-4 hover:text-brand">
-                  <span className="font-medium">{e.companyName}</span>
-                  <span className="meta">{e.techStack.map(skillLabel).join(", ")}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link href="/lab" className="mt-8 inline-block text-brand">
-            <Cue>Visit the Lab</Cue>
-          </Link>
-        </div>
-      </div>
-    </Scene>
-  );
-}
+const totals: [string, number][] = [
+  ["All projects", siteStats.projects],
+  ["Clients", siteStats.clients],
+  ["Technologies", siteStats.technologies],
+  ["Working since", profile.experienceSince],
+];
 
-function PersonalNote() {
-  return (
-    <Scene id="personal" data-rail-label="A note" tone="deep" light={[15, 50]} edge="fog">
-      <div className="container grid items-center gap-12 md:grid-cols-12">
-        <div data-rise="" className="mx-auto w-56 md:col-span-4 md:w-full lg:col-span-3 lg:col-start-2">
-          <Image
-            src="/Avatar.png"
-            alt={profile.name}
-            width={600}
-            height={600}
-            sizes="(min-width: 768px) 25vw, 224px"
-            className="portrait aspect-[4/5] w-full rounded-lg object-cover object-[50%_30%]"
-          />
-        </div>
-        <div data-rise="" className="md:col-span-8 lg:col-span-6 lg:col-start-6">
-          <LayerTag layer="operator" name="kalana" className="mb-5" />
-          <h2 className="type-title">A note from me</h2>
-          <div className="mt-6 space-y-5 text-[clamp(1.0625rem,1.5vw,1.3125rem)] leading-relaxed">
-            {profile.about.map((p) => (
-              <p key={p}>
-                <ScrubText text={p} />
-              </p>
-            ))}
-          </div>
-          <Link href="/about" className="mt-8 inline-block text-brand">
-            <Cue>More about me</Cue>
-          </Link>
-        </div>
-      </div>
-    </Scene>
-  );
-}
+// Widths measured so the three lines set as one block.
+const HEADLINE = [
+  { text: "I build the", w: 150 },
+  { text: "software behind", w: 87.5 },
+  { text: "the counter.", w: 118 },
+];
 
-function Closing() {
-  return (
-    <Scene id="contact" data-rail-label="Contact" light={[50, 100]} className="pb-10 text-center md:pb-16">
-      {/* Requests arriving at one endpoint: the lines of the page converge here. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto h-full max-w-5xl [mask-image:radial-gradient(ellipse_55%_60%_at_50%_72%,#000_35%,transparent_80%)]">
-        <Image src="/visuals/system/contact-console.webp" alt="" fill sizes="(min-width: 1024px) 1024px, 100vw" className="art object-cover object-bottom opacity-80" />
-      </div>
-      <div aria-hidden="true" className="glow absolute inset-x-0 bottom-0 mx-auto h-[60%] max-w-5xl" />
-      <div className="container relative">
-        <LayerTag layer="request" name="new" className="mb-6 justify-center" />
-        <h2 className="type-display mx-auto max-w-4xl">
-          <Words text="Have a system worth building?" onView />
-        </h2>
-        <p data-rise="" className="type-lead mx-auto mt-7 max-w-md">
-          A product idea, an operational problem, an engineering role, or simply hello.
-        </p>
-        <div data-rise="" className="mt-10 flex flex-col items-center gap-5">
-          <Link href="/contact" className={btnPrimary}>
-            Start a conversation
-          </Link>
-          <a href={email} className="text-[15px] text-muted-foreground hover:text-brand">
-            or email {email.replace("mailto:", "")}
-          </a>
-        </div>
-        {/* Room for the endpoint in the artwork, where every line arrives. */}
-        <span aria-hidden="true" className="block h-56" />
-      </div>
-    </Scene>
-  );
-}
+const SHEETS = [
+  { id: "operations-crm-platform", name: "Uniguru Ops", tone: "on-paper", to: 104 },
+  { id: "headless-shopify-store", name: "YANA23", tone: "on-pink", to: 150 },
+  { id: "kings-town-hotel", name: "Kings Town", tone: "on-ink", to: 112 },
+  { id: "kendara", name: "Kendara", tone: "on-paper", to: 146 },
+];
+
+// Every line here is documented on the project itself (config/experience.ts, "online-pharmacy").
+const PAY: PayStep[] = [
+  { title: "The customer presses Pay", text: "The order is for delivery, or pickup at a branch." },
+  { title: "The API makes a checksum", text: "It goes with the payment form to iPay." },
+  { title: "iPay takes the card", text: "The payment happens on their side." },
+  { title: "A webhook gets the news", text: "It verifies the notification before it believes it." },
+  { title: "Now the order is paid", text: "Not one step earlier." },
+];
+
+const needs = services.map((s) => ({
+  id: s.icon,
+  title: s.title,
+  blurb: s.blurb,
+  proof: (s.proof ?? []).map(project).map((e) => ({ id: e.id, name: e.companyName })),
+}));
 
 export default function IndexPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
-      <Hero />
-      <SystemDescent />
-      <GitHubField />
-      <Thinking />
-      <Range />
-      <LabSignal />
-      <PersonalNote />
-      <Closing />
+
+      <section className="hero on-ink">
+        <Receipt rolls={rolls} totals={totals} name={profile.displayName} job="Full stack engineer">
+          <h1 className="d">
+            {HEADLINE.map((l, i) => (
+              <span key={l.text} className="hero-line" style={{ "--w": l.w, "--i": i } as React.CSSProperties}>
+                {l.text}{" "}
+              </span>
+            ))}
+          </h1>
+          <p className="lead mt-8 max-w-[38ch]">
+            Tills, hotel systems, online stores and the platforms a whole office works in. On the web, on phones and on Windows.
+          </p>
+        </Receipt>
+      </section>
+
+      <section id="work" aria-labelledby="work-title">
+        <div className="wrap flex flex-wrap items-end justify-between gap-6 pb-10 pt-20 md:pt-28">
+          <h2 id="work-title" className="d d-lg max-w-[16ch]" style={{ "--w": 90 } as React.CSSProperties}>
+            {SHEETS.length} of the {siteStats.projects} projects in the book
+          </h2>
+          <Link href="/work" className="link lead">
+            See all {siteStats.projects}
+          </Link>
+        </div>
+        {SHEETS.map((s) => {
+          const e = project(s.id);
+          const cover = projectCover(e)!;
+          return (
+            <Sheet key={s.id} tone={s.tone}>
+              <div className="sheet-in wrap" style={{ "--to": s.to } as React.CSSProperties}>
+                <h3 className="sheet-title d">{s.name}</h3>
+                <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-12">
+                  <Link href={`/work/${e.id}`} aria-label={`${e.companyName}, project page`} className="shot aspect-[16/10] lg:col-span-7 lg:aspect-auto lg:h-[52svh]">
+                    <Image src={cover} alt={`${e.companyName} screenshot`} width={1440} height={900} sizes="(min-width: 1024px) 58vw, 100vw" />
+                  </Link>
+                  <div className="flex flex-col justify-between gap-8 lg:col-span-5">
+                    <p className="lead max-w-[36ch]">{e.shortDescription}</p>
+                    <div>
+                      <dl className="print grid grid-cols-[6rem_1fr] gap-y-1">
+                        <dt>Year</dt>
+                        <dd>{projectYears(e)}</dd>
+                        {e.role ? (
+                          <>
+                            <dt>My part</dt>
+                            <dd>{e.role}</dd>
+                          </>
+                        ) : null}
+                        <dt>Built with</dt>
+                        <dd>{e.techStack.slice(0, 5).map(skillLabel).join(", ")}</dd>
+                      </dl>
+                      <div className="mt-7 flex flex-wrap items-center gap-6">
+                        <Link href={`/work/${e.id}`} className="key">
+                          Read how it works
+                        </Link>
+                        {e.websiteLink ? (
+                          <a href={e.websiteLink} target="_blank" rel="noreferrer" className="link">
+                            Open the live site
+                          </a>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Sheet>
+          );
+        })}
+      </section>
+
+      <Pay title="What happens when someone presses Pay" steps={PAY}>
+        <p className="max-w-[34ch]">
+          From the{" "}
+          <Link href="/work/online-pharmacy" className="link">
+            PNM Online Pharmacy
+          </Link>
+          , which I built alone, end to end.
+        </p>
+      </Pay>
+
+      <section id="services" aria-labelledby="services-title" className="on-paper band">
+        <div className="wrap">
+          <h2 id="services-title" className="d d-lg mb-12 max-w-[14ch] md:mb-16" style={{ "--w": 100 } as React.CSSProperties}>
+            What do you need built?
+          </h2>
+          <OrderPad needs={needs} />
+        </div>
+      </section>
+
+      <section id="kalana" aria-labelledby="kalana-title" className="on-pink">
+        <div className="grid lg:grid-cols-2">
+          <div className="duo aspect-square lg:aspect-auto lg:min-h-[46rem]">
+            <Image src="/Avatar.png" alt={`Portrait of ${profile.displayName}`} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover object-[50%_20%]" />
+          </div>
+          <div className="flex flex-col justify-center gap-8 px-[var(--pad)] py-16 lg:py-24">
+            <h2 id="kalana-title" className="d d-lg" style={{ "--w": 88 } as React.CSSProperties}>
+              Hi, I&apos;m Kalana.
+            </h2>
+            <div className="lead max-w-[46ch] space-y-4">
+              {profile.about.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </div>
+            <ul className="max-w-xl">
+              {currentRoles.map((r) => (
+                <li key={r.company} className="grid gap-x-6 border-t-2 border-[var(--line)] py-3 sm:grid-cols-[1fr_auto]">
+                  <span>
+                    <strong>{r.title ?? r.company}</strong>
+                    {r.title ? <span className="block">{r.company}</span> : null}
+                  </span>
+                  <span>{formatRange(r)}</span>
+                </li>
+              ))}
+            </ul>
+            <Link href="/about" className="key self-start">
+              More about me
+            </Link>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

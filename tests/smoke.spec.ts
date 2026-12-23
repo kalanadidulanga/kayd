@@ -15,7 +15,7 @@ const pages = [
 test("home page renders", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/KayD/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("I build software for the real world.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("I build the software behind the counter.");
 });
 
 for (const { path, heading } of pages) {
@@ -48,15 +48,11 @@ test("navigating from the index reaches a detail page", async ({ page }) => {
   await expect(page).toHaveURL(/\/work\/.+/);
 });
 
-test("an unknown address shows the disconnected node with routes back", async ({ page }) => {
+test("an unknown address is a 404 with routes back", async ({ page }) => {
   const response = await page.goto("/no-such-page");
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("not connected");
   const nav = page.getByRole("navigation", { name: "Back into the site" });
-  for (const name of ["Work", "Lab", "Home"]) await expect(nav.getByRole("link", { name })).toBeVisible();
-  // The artwork is served, not a broken image.
-  const img = page.locator("main img").first();
-  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  for (const name of ["Home", "Work", "Contact"]) await expect(nav.getByRole("link", { name })).toBeVisible();
 });
 
 test.describe("old links still land somewhere real", () => {
@@ -158,7 +154,8 @@ test.describe("search engines", () => {
     for (const path of ["/work/kendara", "/about", "/lab", "/resume"]) expect(sitemap).toContain(`https://www.kalanadidulanga.com${path}`);
     for (const gone of ["/skills", "/experience"]) expect(sitemap).not.toContain(gone);
     expect(await (await request.get("/robots.txt")).text()).toContain("Sitemap: https://www.kalanadidulanga.com/sitemap.xml");
-    const og = await request.get("/opengraph-image");
+    const src = (await (await request.get("/")).text()).match(/property="og:image" content="([^"]+)"/)![1];
+    const og = await request.get(new URL(src).pathname);
     expect(og.ok()).toBe(true);
     expect(og.headers()["content-type"]).toContain("image/png");
   });
