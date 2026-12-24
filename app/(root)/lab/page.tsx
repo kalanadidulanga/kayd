@@ -8,12 +8,13 @@ import { Experiences } from "@/config/experience";
 import { lab, type LabEntry } from "@/config/lab";
 import { skillLabel } from "@/lib/skills";
 import { projectCover } from "@/lib/work";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Lab",
-  description: "Games, animations and small tools, built to learn and to play.",
-  alternates: { canonical: "/lab" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Lab: games, animations and tools",
+  description: "Browser games, animations and small tools by Kalana D. Koralegedara, built to learn and to play.",
+  path: "/lab",
+});
 
 const entries = lab.flatMap((l) => Experiences.filter((e) => e.id === l.project).map((e) => ({ ...l, e })));
 

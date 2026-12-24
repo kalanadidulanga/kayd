@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Script from "next/script";
-import * as z from "zod";
+import type * as z from "zod/mini";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
@@ -45,6 +45,8 @@ export function ContactForm({ email }: { email: string }) {
   );
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
+  // Where the copy went, when the server says it did.
+  const [copy, setCopy] = useState("");
   const widget = useRef<HTMLDivElement>(null);
   // Set once the form is usable; the API drops anything sent too soon after.
   const startedAt = useRef(0);
@@ -89,6 +91,8 @@ export function ContactForm({ email }: { email: string }) {
         }),
       });
       if (response.ok) {
+        const { copied } = (await response.json().catch(() => ({}))) as { copied?: boolean };
+        setCopy(copied ? data.email : "");
         form.reset();
         setStatus("sent");
         splash();
@@ -112,7 +116,14 @@ export function ContactForm({ email }: { email: string }) {
     return (
       <div role="status" className="rise w-fit self-center" data-rock="20">
         <p className="d d-xl">Received</p>
-        <p className="lead mt-6 max-w-md">Your message is in my inbox. Replies go to the email address you gave.</p>
+        <p className="lead mt-6 max-w-md">{copy ? (
+            <>
+              Your message is in my inbox, and a copy is on its way to <span className="break-words font-semibold">{copy}</span>. My reply will come there too.
+            </>
+          ) : (
+            "Your message is in my inbox. Replies go to the email address you gave."
+          )}
+        </p>
         <button type="button" onClick={() => setStatus("idle")} className="link mt-6">
           Write another
         </button>

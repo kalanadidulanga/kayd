@@ -12,12 +12,13 @@ import { SocialLinks } from "@/config/socials";
 import { formatRange, roles } from "@/config/work-history";
 import { skillLabel, skillUsage } from "@/lib/skills";
 import { projectYears } from "@/lib/work";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Resume",
   description: `${profile.name}: roles, selected work, skills with proof, and education, on one printable page.`,
-  alternates: { canonical: "/resume" },
-};
+  path: "/resume",
+});
 
 /**
  * The resume, built only from the verified config the rest of the site

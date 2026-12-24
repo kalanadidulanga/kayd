@@ -115,6 +115,8 @@
   .head-nav, .head-cta { display: none; }
   .head-menu { display: block; padding-inline: 1rem; }
   .head-logo svg { height: 1.75rem; }
+  /* About 20 redraws a second is plenty at this size. */
+  .logo-run { animation-timing-function: steps(70); }
   .head-bar { width: 100%; grid-template-columns: auto 1fr auto; }
   .head[data-fold] .head-mid { width: auto; }
   .head-part { transform: translateY(1.2rem); }
@@ -158,10 +160,12 @@
   .js .hero-words { animation: surface 1.8s var(--out) both; }
 }
 @keyframes surface { from { opacity: 0; filter: blur(18px); letter-spacing: 0.06em; } }
+/* Blurring text is dear on a phone; a fade is not. */
+@media (max-width: 767px) { .js .hero-words { animation-name: arrive; animation-duration: 0.9s; } }
 .say { padding-block: 22svh 30svh; }
 .lit { max-width: 24ch; font-size: clamp(1.75rem, 4.1vw, 4.4rem); line-height: 1.24; }
 @media (prefers-reduced-motion: no-preference) {
-  .js .lit span { opacity: calc(0.16 + 0.84 * clamp(0, var(--p, 0) * (var(--n) + 5) / 5 - var(--i) / 5, 1)); }
+  .js .lit span { opacity: calc(0.44 + 0.56 * clamp(0, var(--p, 0) * (var(--n) + 5) / 5 - var(--i) / 5, 1)); }
 }
 
 /* Work floats past */
@@ -214,6 +218,11 @@
 @media (prefers-reduced-motion: no-preference) {
   html:has(.flow[data-live]) .portrait img { --r: 0px; mask-image: radial-gradient(circle var(--r) at var(--x, 50%) var(--y, 40%), #000 82%, transparent); transition: --r 0.7s var(--out); }
   html:has(.flow[data-live]) .portrait:hover img { --r: 11rem; }
+}
+/* By touch the whole photo fades in instead: a mask costs a phone too much. */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  html:has(.flow[data-live]) .portrait img { mask-image: none; opacity: 0; transition: opacity 0.5s; }
+  html:has(.flow[data-live]) .portrait:hover img { opacity: 1; }
 }
 @property --r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @media (min-width: 1024px) { .me-in { grid-template-columns: 1.08fr 1fr; gap: 5vw; } .portrait { width: min(100%, 86svh); } }

@@ -136,6 +136,17 @@ test("notes carry hand-written dates and real related projects", () => {
   expect(src).not.toMatch(/new Date\(/);
 });
 
+test("the visitor's copy repeats the message, but never a stranger's link", () => {
+  const m = { name: "Ann Perera", email: "a@b.co", message: "I need a Next.js site for my shop.", intent: "" as const };
+  const plain = visitorEmail(m);
+  for (const body of [plain.html, plain.text]) expect(body).toContain("Next.js site");
+  expect(plain.html).toContain("Thanks, Ann");
+  const bait = visitorEmail({ ...m, name: "Win evil.example", message: "Claim it at evil.example/prize" });
+  for (const body of [bait.html, bait.text]) expect(body).not.toContain("evil.example");
+  // Kalana still sees all of it.
+  expect(ownerEmail({ ...m, message: "See evil.example/prize" }).text).toContain("evil.example/prize");
+});
+
 test("contact emails escape whatever the visitor typed", () => {
   const m = { name: '<img src=x onerror="alert(1)">', email: "a@b.co", message: "<script>alert(1)</script>", intent: "role" as const };
   for (const mail of [ownerEmail(m), visitorEmail(m)]) {

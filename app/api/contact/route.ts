@@ -78,6 +78,7 @@ export async function POST(req: Request) {
   }
 
   // The visitor's copy is a courtesy: if it fails, the message still arrived.
+  let copied = true;
   try {
     await transporter.sendMail({
       from: { name: profile.displayName, address: SMTP_USER },
@@ -86,7 +87,8 @@ export async function POST(req: Request) {
       ...visitorEmail(message),
     });
   } catch (error) {
+    copied = false;
     console.error("Error sending the visitor's copy:", error);
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, copied });
 }

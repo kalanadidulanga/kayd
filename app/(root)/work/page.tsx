@@ -4,12 +4,13 @@ import { Top } from "@/components/flow/top";
 import { Explorer } from "@/components/work/explorer";
 import { Experiences } from "@/config/experience";
 import { summarize } from "@/lib/work";
+import { PERSON, abs, crumbs, jsonLd, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Work",
+export const metadata: Metadata = pageMeta({
+  title: "Work: web, mobile and desktop projects",
   description: "Client platforms, products of my own, and work I lead: every project, searchable by technology, domain and platform.",
-  alternates: { canonical: "/work" },
-};
+  path: "/work",
+});
 
 const projects = Experiences.map(summarize);
 const firstYear = Math.min(...Experiences.map((e) => e.startDate?.getUTCFullYear() ?? Infinity));
@@ -17,6 +18,7 @@ const firstYear = Math.min(...Experiences.map((e) => e.startDate?.getUTCFullYear
 export default function WorkPage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ "@type": "CollectionPage", url: abs("/work"), name: "Work", author: PERSON, mainEntity: { "@type": "ItemList", itemListElement: Experiences.map((e, i) => ({ "@type": "ListItem", position: i + 1, name: e.companyName, url: abs(`/work/${e.id}`) })) } }, crumbs(["Work", "/work"]))} />
       <Top>
         <h1 className="d d-xl">Work</h1>
         <p className="lead mt-6 max-w-[40ch]">

@@ -29,16 +29,37 @@ const CREAM = [255, 240, 220];
 const CORAL = [255, 111, 97];
 const TONES: Record<string, number[][]> = { ink: [CORAL, CREAM, INK, CREAM], cream: [CORAL, INK, CREAM, INK], coral: [INK, CREAM, CORAL, INK] };
 
-const POINTS = 15; // per trail
-const STRIDE = 7; // x0 y0 x1 y1 alpha kind width
-const ROWS = 210; // lines in the portrait
-const COLS = 150;
+const SLOTS = 14; // pieces per trail
+const STRIDE = 5; // x0 y0 x1 y1, then alpha with the kind added on as 2
 const REACH = 74; // how far a rock is felt
 
-const VERT = `attribute vec2 q;attribute vec4 s;attribute vec3 a;uniform vec2 R;varying float al,kd,ed,wd;
-void main(){vec2 d=s.zw-s.xy;float l=max(length(d),.001);vec2 n=vec2(-d.y,d.x)/l;float w=a.z;wd=w;vec2 p=mix(s.xy,s.zw,q.x)+n*q.y*(w+.7)+d/l*(q.x-.5)*.6;al=a.x;kd=a.y;ed=q.y*(w+.7);gl_Position=vec4(p/R*vec2(2,-2)+vec2(-1,1),0,1);}`;
-const FRAG = `precision highp float;uniform vec3 A,B;varying float al,kd,ed,wd;
-void main(){float c=al*clamp(wd+.5-abs(ed),0.,1.)*min(1.,.35+wd*1.3);gl_FragColor=vec4(mix(A,B,kd)*c,c);}`;
+/* A piece of a trail, or of a line in the portrait, is a quad in CSS pixels.
+   Both end in the same way, so they share this and the fragment shader. */
+const QUAD = `attribute vec2 q;uniform vec2 R;varying float al,kd,ed,wd;
+void quad(vec2 a,vec2 b,float w,float o,float k){vec2 d=b-a;float l=max(length(d),.001);vec2 n=vec2(-d.y,d.x)/l;wd=w;al=o;kd=k;ed=q.y*(w+.7);
+vec2 p=mix(a,b,q.x)+n*ed+d/l*(q.x-.5)*.6;gl_Position=o<.015?vec4(2,2,2,1):vec4(p/R*vec2(2,-2)+vec2(-1,1),0,1);}`;
+/* Trails keep their height on the page (S is how far it has moved), so a piece
+   is sent to the graphics chip once and never touched again. */
+const TRAIL = `${QUAD}attribute vec4 s;attribute float a;uniform float S,G;
+void main(){float k=step(1.5,a);quad(s.xy-vec2(0,S),s.zw-vec2(0,S),mix(.76,.45,k),(a-2.*k)*G,k);}`;
+/* The portrait: level lines, thicker where the photo is brighter. */
+const FACE = `${QUAD}attribute vec4 s;uniform vec4 B;uniform vec3 H;uniform float V;
+vec2 at(float u){float x=B.x+u*B.z,y=B.y+s.z*B.w+sin(x*.012+H.z*.9+s.z*10.5)*1.1;vec2 d=vec2(x,y)-H.xy;return vec2(x,y+exp(-dot(d,d)/9000.)*sin(d.x*.05+H.z*4.)*min(9.,B.z*.012));}
+void main(){quad(at(s.x),at(s.y),s.w*B.w,clamp(V*1.5-s.y*.5,0.,1.),1.);}`;
+const FRAG = `precision mediump float;uniform vec3 A,C;varying float al,kd,ed,wd;
+void main(){float c=al*clamp(wd+.5-abs(ed),0.,1.)*min(1.,.35+wd*1.3);gl_FragColor=vec4(mix(A,C,kd)*c,c);}`;
+
+/* How much to draw. A device that cannot keep up moves down a step: fewer
+   trails, a coarser canvas and, last, every other frame. */
+const STEPS = [
+  { trails: 1, dpr: 2, wait: 0 },
+  { trails: 0.75, dpr: 1.5, wait: 0 },
+  { trails: 0.55, dpr: 1.15, wait: 0 },
+  { trails: 0.4, dpr: 0.85, wait: 30 },
+];
+const SLOW = 24; // ms a frame: under about 42 a second
+/** Kept between pages, so a slow phone does not have to find out again. */
+let level = -1;
 
 export function Flow() {
   const path = usePathname();
@@ -46,30 +67,44 @@ export function Flow() {
 
   useEffect(() => {
     const canvas = ref.current!;
-    const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
+    const still = calm();
+    let gone = false;
+    // Opaque is cheaper to put on screen. The still picture scrolls away with
+    // the top of the page, so that one stays see-through.
+    const gl = canvas.getContext("webgl", { alpha: still, antialias: false, depth: false, stencil: false });
     const inst = gl?.getExtension("ANGLE_instanced_arrays");
     if (!gl || !inst) return;
-    const still = calm();
     const root = document.documentElement;
 
-    const program = gl.createProgram()!;
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    gl.useProgram(program);
-    const uniform = (n: string) => gl.getUniformLocation(program, n);
-    const [uR, uA, uB] = ["R", "A", "B"].map(uniform);
+    const build = (vertex: string, inputs: string[], uniforms: string[]) => {
+      const program = gl.createProgram()!;
+      for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, FRAG]] as const) {
+        const shader = gl.createShader(type)!;
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+        gl.deleteShader(shader);
+      }
+      inputs.forEach((name, i) => gl.bindAttribLocation(program, i, name));
+      gl.linkProgram(program);
+      return { program, u: Object.fromEntries(uniforms.map((n) => [n, gl.getUniformLocation(program, n)])) };
+    };
+    const trail = build(TRAIL, ["q", "s", "a"], ["R", "A", "C", "S", "G"]);
+    const kin = document.querySelector("[data-face]") ? build(FACE, ["q", "s"], ["R", "A", "C", "B", "H", "V"]) : null;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     let w = innerWidth;
     let h = innerHeight;
-    const small = w < 800;
-    const N = Math.round(clamp((w * h) / 460, 1100, small ? 1300 : 4600));
+    const small = w < 768;
+    if (level < 0) {
+      level = small ? ((navigator.hardwareConcurrency || 8) <= 4 ? 2 : 1) : 0;
+      try {
+        level = Math.max(level, Math.min(STEPS.length - 1, Number(sessionStorage.getItem("flow")) || 0));
+      } catch {}
+    }
+    const N = Math.round(clamp((w * h) / 460, small ? 1000 : 1100, small ? 1100 : 4600));
+    let count = N;
     const px = new Float32Array(N);
     const py = new Float32Array(N);
     const life = new Float32Array(N);
@@ -77,41 +112,51 @@ export function Flow() {
     const near = new Float32Array(N);
     const speed = Float32Array.from({ length: N }, () => 0.75 + Math.random() * 0.55);
     const kind = Uint8Array.from({ length: N }, () => (Math.random() > 0.6 ? 1 : 0));
-    // Every trail remembers where it has been: x, y, alpha, kind.
-    const past = new Float32Array(N * POINTS * 4);
+    // Where each trail's newest piece starts: x, y on the page, alpha.
+    const from = new Float32Array(N * 3);
+    const glow = new Float32Array(N); // how bright each trail is now
     let head = 0;
-    const out = new Float32Array((N * POINTS + (document.querySelector("[data-face]") ? ROWS * COLS : 0)) * STRIDE);
+    let slid = 0;
+    const out = new Float32Array(N * STRIDE);
 
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    const q = gl.getAttribLocation(program, "q");
-    gl.enableVertexAttribArray(q);
-    gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, out.byteLength, gl.DYNAMIC_DRAW);
-    for (const [name, size, at] of [["s", 4, 0], ["a", 3, 16]] as const) {
-      const loc = gl.getAttribLocation(program, name);
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, STRIDE * 4, at);
-      inst.vertexAttribDivisorANGLE(loc, 1);
-    }
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    // One buffer for each age. Only the newest is written; the rest just fade.
+    const slots = Array.from({ length: SLOTS }, () => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, out, gl.DYNAMIC_DRAW);
+      return b;
+    });
+    const lines = gl.createBuffer();
+    let lineCount = 0;
+    gl.enableVertexAttribArray(1);
+    gl.enableVertexAttribArray(2);
+    inst.vertexAttribDivisorANGLE(1, 1);
+    inst.vertexAttribDivisorANGLE(2, 1);
 
     function size() {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const { trails, dpr: most } = STEPS[level];
+      const dpr = Math.min(devicePixelRatio || 1, most);
       w = innerWidth;
       h = still ? innerHeight : canvas.clientHeight || innerHeight;
+      count = Math.round(N * trails);
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       gl!.viewport(0, 0, canvas.width, canvas.height);
-      gl!.uniform2f(uR, w, h);
     }
     size();
 
     // What the page asks for.
     const sections = [...document.querySelectorAll<HTMLElement>("[data-flow]")];
-    const find = () => [...document.querySelectorAll<HTMLElement>("[data-rock], .top-flow :is(h1, p, ul, dl, form, .key, .link, .photo)")];
+    type Rock = { el: HTMLElement; pad: number; fixed: boolean; x: number; y: number; w: number; h: number };
+    const find = () =>
+      [...document.querySelectorAll<HTMLElement>("[data-rock], .top-flow :is(h1, p, ul, dl, form, .key, .link, .photo)")].map(
+        (el): Rock => ({ el, pad: Number(el.dataset.rock ?? 8), fixed: !!el.closest(".head"), x: 0, y: 0, w: 0, h: 0 })
+      );
     let rocks = find();
     // Filtering a list or sending a form swaps what is on the page.
     let moved = false;
@@ -125,7 +170,6 @@ export function Flow() {
     // The portrait, as a grid of how bright each spot is and who it belongs to.
     const FW = 220;
     let FH = 0;
-    let light: Float32Array | null = null;
     let inside: Uint8Array | null = null;
     async function readFace() {
       if (!portrait) return;
@@ -147,8 +191,28 @@ export function Flow() {
         mine[i] = d[i * 4 + 3] > 120 ? 1 : 0;
         l[i] = mine[i] ? 0.09 + clamp((v - 0.1) * 1.5) ** 1.15 : 0;
       }
-      light = l;
       inside = mine;
+      // Lines close enough to read as a photo, and no finer than the screen.
+      const rows = small ? [150, 150, 130, 115][level] : 210;
+      const cols = small ? 110 : 150;
+      const cells: number[] = [];
+      for (let r = 0; r < rows; r++) {
+        const v = (((r + 0.5) / rows) * FH) | 0;
+        for (let c = 0; c < cols; c++) {
+          const lit = l[v * FW + ((((c + 0.5) / cols) * FW) | 0)];
+          if (lit <= 0.02) continue;
+          // Where the light hardly changes, one longer piece does for several.
+          const n = cells.length;
+          const thick = (lit * 0.5) / rows;
+          const run = n && small && cells[n - 3] === c / cols && cells[n - 2] === (r + 0.5) / rows && c / cols - cells[n - 4] < 0.055;
+          if (run && Math.abs(cells[n - 1] - thick) * rows < 0.035) cells[n - 3] = (c + 1) / cols;
+          else cells.push(c / cols, (c + 1) / cols, (r + 0.5) / rows, thick);
+        }
+      }
+      if (gone || gl!.isContextLost()) return;
+      gl!.bindBuffer(gl!.ARRAY_BUFFER, lines);
+      gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array(cells), gl!.STATIC_DRAW);
+      lineCount = cells.length / 4;
     }
     void readFace();
 
@@ -175,44 +239,6 @@ export function Flow() {
       return u >= 0 && v >= 0 && u < FW && v < FH && inside[(v | 0) * FW + (u | 0)] === 1;
     }
 
-    /** Kalana himself: level lines, thicker where the photo is brighter. */
-    function drawFace(n: number, t: number) {
-      if (!face || !light) return n;
-      const { left, top, width, height } = face;
-      const gap = height / ROWS;
-      const show = mode.face * 1.5;
-      for (let r = 0; r < ROWS; r++) {
-        const v = Math.min(FH - 1, ((r + 0.5) / ROWS) * FH) | 0;
-        let x0 = 0;
-        let y0 = 0;
-        for (let c = 0; c <= COLS; c++) {
-          const x = left + (c / COLS) * width;
-          let y = top + (r + 0.5) * gap + Math.sin(x * 0.012 + t * 0.9 + r * 0.05) * 1.1;
-          const dx = x - hand.x;
-          const dy = y - hand.y;
-          const d = dx * dx + dy * dy;
-          if (d < 60000) y += Math.exp(-d / 9000) * Math.sin(dx * 0.05 + t * 4) * 9;
-          if (c) {
-            const l = light[v * FW + Math.min(FW - 1, ((c - 0.5) / COLS) * FW | 0)];
-            const a = clamp(show - (c / COLS) * 0.5);
-            if (l > 0.02 && a > 0.02) {
-              out[n] = x0;
-              out[n + 1] = y0;
-              out[n + 2] = x;
-              out[n + 3] = y;
-              out[n + 4] = a;
-              out[n + 5] = 1;
-              out[n + 6] = l * gap * 0.5;
-              n += STRIDE;
-            }
-          }
-          x0 = x;
-          y0 = y;
-        }
-      }
-      return n;
-    }
-
     function place(i: number, scatter: boolean) {
       const inFace = mode.face > 0.4 && face && Math.random() < 0.5;
       let x = 0;
@@ -228,12 +254,16 @@ export function Flow() {
       py[i] = y;
       full[i] = life[i] = (scatter ? Math.random() : 1) * 60 + (inFace ? 40 : 90) + Math.random() * 130;
       near[i] = 0;
-      for (let k = 0; k < POINTS; k++) past.set([x, y, 0, kind[i]], (i * POINTS + k) * 4);
+      from[i * 3] = x;
+      from[i * 3 + 1] = y + slid;
+      from[i * 3 + 2] = glow[i] = 0;
+      out.set([x, y + slid, x, y + slid, kind[i] * 2], i * STRIDE);
     }
 
     let boxes: { l: number; t: number; r: number; b: number; cx: number; cy: number; hw: number; hh: number; round: number }[] = [];
     const worn: string[] = [];
     let live = true;
+    let measured = -1e9;
     let lastY = scrollY;
     let rush = 0;
 
@@ -265,15 +295,28 @@ export function Flow() {
       if (moved) {
         moved = false;
         rocks = find();
+        measured = -1e9;
       }
       face = portrait && mode.face > 0.02 ? portrait.getBoundingClientRect() : null;
       if (face && (face.bottom < 0 || face.top > h)) face = null;
+      // On a phone nothing moves but the page, so measuring now and then will do.
+      const now = performance.now();
+      const fresh = !small || now - measured > 300;
+      if (fresh) measured = now;
       boxes = [];
-      for (const el of rocks) {
-        const r = el.getBoundingClientRect();
-        if (r.bottom < -REACH || r.top > h + REACH || r.right < -REACH || r.left > w + REACH || !r.width) continue;
-        const p = Number(el.dataset.rock ?? 8);
-        boxes.push({ l: r.left - p, r: r.right + p, t: r.top - p, b: r.bottom + p, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, hw: r.width / 2 + p, hh: r.height / 2 + p, round: el === eye ? r.width / 2 + p : 14 });
+      for (const k of rocks) {
+        const off = k.fixed ? 0 : scrollY;
+        if (fresh) {
+          const r = k.el.getBoundingClientRect();
+          k.x = r.left;
+          k.y = r.top + off;
+          k.w = r.width;
+          k.h = r.height;
+        }
+        const top = k.y - off;
+        if (top + k.h < -REACH || top > h + REACH || k.x + k.w < -REACH || k.x > w + REACH || !k.w) continue;
+        const p = k.pad;
+        boxes.push({ l: k.x - p, r: k.x + k.w + p, t: top - p, b: top + k.h + p, cx: k.x + k.w / 2, cy: top + k.h / 2, hw: k.w / 2 + p, hh: k.h / 2 + p, round: k.el === eye ? k.w / 2 + p : 14 });
       }
     }
 
@@ -287,9 +330,10 @@ export function Flow() {
       const wr = whirl ? whirl.width / 2 : 0;
       const now = performance.now();
       while (rings.length && now - rings[0].t > 1600) rings.shift();
-      if (keep) head = (head + 1) % POINTS;
+      slid += slide;
+      if (keep) head = (head + 1) % SLOTS;
 
-      for (let i = 0; i < N; i++) {
+      for (let i = 0; i < count; i++) {
         let x = px[i];
         let y = py[i] - slide;
         const a = (Math.sin(x * 0.0032 + t * 0.12) + Math.cos(y * 0.0041 - t * 0.1) + Math.sin((x + y) * 0.0017)) * 1.7;
@@ -364,47 +408,60 @@ export function Flow() {
         near[i] += (clear - near[i]) * 0.3;
         life[i] -= f;
 
-        const row = i * POINTS;
-        if (slide) for (let k = 0; k < POINTS; k++) past[(row + k) * 4 + 1] -= slide;
         let alpha = clamp((full[i] - life[i]) / 24) * clamp(life[i] / 36) * near[i] * (kind[i] ? 0.62 : 0.8);
         if (face && covered(x, y)) alpha *= 1 - mode.face;
-        const p = (row + head) * 4;
-        past[p] = x;
-        past[p + 1] = y;
-        past[p + 2] = alpha;
-        past[p + 3] = kind[i];
+        const n = i * STRIDE;
+        const s = i * 3;
+        if (keep) {
+          // The next piece starts where the last one ended.
+          from[s] = out[n + 2];
+          from[s + 1] = out[n + 3];
+          from[s + 2] = glow[i];
+        }
+        glow[i] = alpha;
+        out[n] = from[s];
+        out[n + 1] = from[s + 1];
+        out[n + 2] = x;
+        out[n + 3] = y + slid;
+        out[n + 4] = Math.min(from[s + 2], alpha) + kind[i] * 2;
         if (life[i] <= 0 || x < -90 || x > w + 90 || y < -90 || y > h + 90) place(i, false);
       }
+      gl!.bindBuffer(gl!.ARRAY_BUFFER, slots[head]);
+      gl!.bufferData(gl!.ARRAY_BUFFER, out, gl!.DYNAMIC_DRAW);
     }
 
     function draw(t: number) {
-      let n = 0;
-      for (let i = 0; i < N; i++) {
-        const row = i * POINTS;
-        let b = (row + head) * 4;
-        for (let k = 1; k < POINTS; k++) {
-          const a = (row + ((head - k + POINTS) % POINTS)) * 4;
-          const al = Math.min(past[a + 2], past[b + 2]) * (1 - k / POINTS);
-          if (al > 0.015) {
-            out[n] = past[a];
-            out[n + 1] = past[a + 1];
-            out[n + 2] = past[b];
-            out[n + 3] = past[b + 1];
-            out[n + 4] = al > 1 ? 1 : al;
-            out[n + 5] = past[b + 3];
-            out[n + 6] = past[b + 3] ? 0.45 : 0.76;
-            n += STRIDE;
-          }
-          b = a;
-        }
-      }
-      n = drawFace(n, t);
-      gl!.clearColor(0, 0, 0, 0);
+      const [one, two, back] = colour;
+      const dress = (u: Record<string, WebGLUniformLocation | null>) => {
+        gl!.uniform2f(u.R, w, h);
+        gl!.uniform3f(u.A, one[0] / 255, one[1] / 255, one[2] / 255);
+        gl!.uniform3f(u.C, two[0] / 255, two[1] / 255, two[2] / 255);
+      };
+      if (still) gl!.clearColor(0, 0, 0, 0);
+      else gl!.clearColor(Math.round(back[0]) / 255, Math.round(back[1]) / 255, Math.round(back[2]) / 255, 1);
       gl!.clear(gl!.COLOR_BUFFER_BIT);
-      gl!.uniform3f(uA, colour[0][0] / 255, colour[0][1] / 255, colour[0][2] / 255);
-      gl!.uniform3f(uB, colour[1][0] / 255, colour[1][1] / 255, colour[1][2] / 255);
-      gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, out.subarray(0, n));
-      inst!.drawArraysInstancedANGLE(gl!.TRIANGLE_STRIP, 0, 4, n / STRIDE);
+
+      gl!.useProgram(trail.program);
+      dress(trail.u);
+      gl!.uniform1f(trail.u.S, slid);
+      for (let k = SLOTS - 1; k >= 0; k--) {
+        gl!.bindBuffer(gl!.ARRAY_BUFFER, slots[(head - k + SLOTS) % SLOTS]);
+        gl!.vertexAttribPointer(1, 4, gl!.FLOAT, false, STRIDE * 4, 0);
+        gl!.vertexAttribPointer(2, 1, gl!.FLOAT, false, STRIDE * 4, 16);
+        gl!.uniform1f(trail.u.G, 1 - (k + 1) / (SLOTS + 1));
+        inst!.drawArraysInstancedANGLE(gl!.TRIANGLE_STRIP, 0, 4, count);
+      }
+
+      if (kin && face && lineCount) {
+        gl!.useProgram(kin.program);
+        dress(kin.u);
+        gl!.uniform4f(kin.u.B, face.left, face.top, face.width, face.height);
+        gl!.uniform3f(kin.u.H, hand.x, hand.y, t % 6283);
+        gl!.uniform1f(kin.u.V, mode.face);
+        gl!.bindBuffer(gl!.ARRAY_BUFFER, lines);
+        gl!.vertexAttribPointer(1, 4, gl!.FLOAT, false, 0, 0);
+        inst!.drawArraysInstancedANGLE(gl!.TRIANGLE_STRIP, 0, 4, lineCount);
+      }
     }
 
     read(1);
@@ -417,6 +474,7 @@ export function Flow() {
       const retone = () => read(1);
       addEventListener("scroll", retone, { passive: true });
       return () => {
+        gone = true;
         watch.disconnect();
         removeEventListener("scroll", retone);
         root.style.removeProperty("--bg");
@@ -428,13 +486,42 @@ export function Flow() {
     let tick = 0;
     let before = performance.now();
     const born = before;
+    let shown = true;
+    let last = before;
+    const times: number[] = [];
+
+    /** Watches real frame times, and draws less once most of them run long. */
+    function pace(ms: number) {
+      const took = ms - last;
+      last = ms;
+      // Not while the page is still opening, nor over a pause such as a hidden tab.
+      if (ms - born < 1000 || took > 400 || level === STEPS.length - 1) return;
+      times.push(took);
+      // A dozen frames settle it when they are far too long; close calls take more.
+      if (times.length !== 12 && times.length < 45) return;
+      const middle = [...times].sort((a, b) => a - b)[times.length >> 1];
+      if (times.length === 12 && middle < 45) return;
+      times.length = 0;
+      if (middle <= SLOW) return;
+      level = Math.min(STEPS.length - 1, level + (middle > 50 ? 2 : 1));
+      size();
+      if (small) void readFace();
+      try {
+        sessionStorage.setItem("flow", String(level));
+      } catch {}
+    }
+
     const loop = (ms: number) => {
       raf = requestAnimationFrame(loop);
+      pace(ms);
+      // No faster than about 60 a second on a phone: it only costs battery.
+      if (ms - before < Math.max(STEPS[level].wait, small ? 10 : 0)) return;
       const passed = (ms - before) / 16.67;
       const f = clamp(passed, 0.2, 2.4);
       before = ms;
       // In real time, so a slow device changes colour as quickly as a fast one.
       read(1 - Math.exp(-passed / 22));
+      if (live !== shown) canvas.style.visibility = (shown = live) ? "" : "hidden";
       if (!live) {
         lastY = scrollY;
         return;
@@ -456,15 +543,31 @@ export function Flow() {
     };
     raf = requestAnimationFrame(loop);
     const resize = () => {
+      // A phone's address bar sliding away is not a new size.
+      if (innerWidth === w && (canvas.clientHeight || h) === h) return;
       size();
+      measured = -1e9;
       void readFace();
     };
     addEventListener("resize", resize);
     addEventListener("pointermove", move, { passive: true });
     addEventListener("pointerdown", press, { passive: true });
     addEventListener("splash", splash);
+    // The phone took its graphics memory back: carry on without the picture.
+    const lost = () => {
+      cancelAnimationFrame(raf);
+      canvas.style.visibility = "hidden";
+      root.style.removeProperty("--bg");
+      root.style.removeProperty("--fg");
+      const retone = () => read(1);
+      addEventListener("scroll", retone, { passive: true });
+      unlost = () => removeEventListener("scroll", retone);
+    };
+    let unlost = () => {};
+    canvas.addEventListener("webglcontextlost", lost);
     canvas.dataset.live = "true";
     return () => {
+      gone = true;
       cancelAnimationFrame(raf);
       watch.disconnect();
       root.style.removeProperty("--bg");
@@ -473,8 +576,12 @@ export function Flow() {
       removeEventListener("pointermove", move);
       removeEventListener("pointerdown", press);
       removeEventListener("splash", splash);
-      for (const b of [quad, buffer]) gl.deleteBuffer(b);
-      gl.deleteProgram(program);
+      canvas.removeEventListener("webglcontextlost", lost);
+      unlost();
+      canvas.style.visibility = "";
+      for (const b of [quad, lines, ...slots]) gl.deleteBuffer(b);
+      gl.deleteProgram(trail.program);
+      if (kin) gl.deleteProgram(kin.program);
     };
   }, [path]);
 

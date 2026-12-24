@@ -3,15 +3,15 @@ import type { Metadata } from "next";
 import { Top } from "@/components/flow/top";
 import { ContactForm } from "@/components/forms/contact-form";
 import { SocialLinks } from "@/config/socials";
+import { CONTACT_EMAIL as email, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Contact",
-  description: "Get in touch about a project, a role, a collaboration, or anything else.",
-  alternates: { canonical: "/contact" },
-};
+  description: "Write to Kalana D. Koralegedara, full stack engineer, about a project, a role, a collaboration or anything else. The message goes straight to my inbox.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
-  const email = SocialLinks.find((s) => s.link.startsWith("mailto:"))!.link.replace("mailto:", "");
   return (
     <Top>
       <div className="grid gap-16 lg:grid-cols-[5fr_6fr] lg:gap-28">

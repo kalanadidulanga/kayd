@@ -157,7 +157,37 @@ test.describe("search engines", () => {
     const src = (await (await request.get("/")).text()).match(/property="og:image" content="([^"]+)"/)![1];
     const og = await request.get(new URL(src).pathname);
     expect(og.ok()).toBe(true);
-    expect(og.headers()["content-type"]).toContain("image/png");
+    expect(og.headers()["content-type"]).toContain("image/jpeg");
+    // Some chat apps skip a preview picture much over 300 KB.
+    expect((await og.body()).length).toBeLessThan(300_000);
+  });
+
+  test("every page shares its own title, address and a picture that loads", async ({ request }) => {
+    const seen = new Set<string>();
+    for (const path of ["/", "/work", "/work/kendara", "/work/zeropos", "/about", "/lab", "/notes", "/notes/one-ledger-for-every-report", "/contact", "/resume"]) {
+      const html = await (await request.get(path)).text();
+      const meta = (name: string) => html.match(new RegExp(`(?:property|name)="${name}" content="([^"]+)"`))?.[1].replaceAll("&amp;", "&");
+      const title = meta("og:title")!;
+      expect(seen.has(title), `${path} repeats "${title}"`).toBe(false);
+      seen.add(title);
+      expect(meta("twitter:title"), path).toBe(title);
+      expect(meta("og:url"), path).toBe(`https://www.kalanadidulanga.com${path === "/" ? "" : path}`);
+      const image = new URL(meta("og:image")!);
+      const res = await request.get(image.pathname + image.search, { headers: { accept: "*/*" } });
+      expect(res.ok(), `${path}: ${image}`).toBe(true);
+      expect(res.headers()["content-type"], path).toMatch(/image\/(jpeg|png)/);
+    }
+  });
+
+  test("AI assistants get the site as plain text", async ({ request }) => {
+    const short = await request.get("/llms.txt");
+    expect(short.headers()["content-type"]).toContain("text/markdown");
+    const text = await short.text();
+    expect(text).toMatch(/^# Kalana Didulanga Koralegedara\n/);
+    expect(text).toContain("https://www.kalanadidulanga.com/work/kendara");
+    const full = await (await request.get("/llms-full.txt")).text();
+    expect(full.length).toBeGreaterThan(text.length * 2);
+    expect(text + full).not.toMatch(/undefined|\[object/);
   });
 });
 

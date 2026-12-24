@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { Top } from "@/components/flow/top";
 import { Download } from "@/components/work/download";
 import { Experiences } from "@/config/experience";
+import { profile } from "@/config/profile";
+import { PERSON, abs, crumbs, jsonLd, pageMeta } from "@/lib/seo";
 import { skillLabel } from "@/lib/skills";
 import { DOMAINS, OWNERSHIP, PLATFORMS, projectCover, projectDepth, projectOwnership, projectPlatform, projectYears, relatedProjects } from "@/lib/work";
 
@@ -21,12 +23,13 @@ export async function generateMetadata({ params }: WorkPageProps): Promise<Metad
   const { id } = await params;
   const exp = Experiences.find((e) => e.id === id);
   if (!exp) return {};
-  return {
+  return pageMeta({
     title: exp.companyName,
     description: exp.shortDescription,
-    alternates: { canonical: `/work/${exp.id}` },
-    openGraph: { type: "article", siteName: "KayD", title: `${exp.companyName} | KayD`, description: exp.shortDescription },
-  };
+    path: `/work/${exp.id}`,
+    type: "article",
+    image: exp.coverImg ? { src: exp.coverImg, alt: `A screen from ${exp.companyName}` } : undefined,
+  });
 }
 
 function Part({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -57,6 +60,23 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
   const paragraphs = exp.descriptionDetails?.paragraphs ?? [];
   const bullets = exp.descriptionDetails?.bullets ?? [];
   const screens = (exp.pagesInfoArr ?? []).flatMap((p) => (p.imgArr ?? []).filter((src) => src !== cover).map((src) => ({ ...p, src })));
+
+  const ld = jsonLd(
+    {
+      "@type": exp.release ? "SoftwareApplication" : "CreativeWork",
+      name: exp.companyName,
+      description: exp.shortDescription,
+      url: abs(`/work/${exp.id}`),
+      ...(cover && { image: abs(cover) }),
+      ...(exp.startDate && { dateCreated: String(exp.startDate.getUTCFullYear()) }),
+      ...(exp.release && { operatingSystem: "Windows", applicationCategory: "UtilitiesApplication" }),
+      // His own work names him as its maker; work with a team, as one of them.
+      [exp.team ? "contributor" : "creator"]: { "@type": "Person", ...PERSON, name: profile.name },
+      keywords: exp.techStack.map(skillLabel).join(", "),
+      ...(exp.websiteLink && { sameAs: exp.websiteLink }),
+    },
+    crumbs(["Work", "/work"], [exp.companyName, `/work/${exp.id}`])
+  );
 
   const facts = (
     [
@@ -127,6 +147,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
 
   return (
     <article data-depth={depth}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={ld} />
       <Top>
         <p>
           <Link href="/work" className="link font-semibold">

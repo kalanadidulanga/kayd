@@ -60,3 +60,18 @@ Both are open source (SIL OFL).
 ## Known test quirk
 
 Playwright's WebKit build on Windows draws every variable font at its default weight, on any page, so headings look wrong in its screenshots. Judge type in real Safari, not there.
+
+## Speed
+
+The current must stay smooth on a cheap phone. What keeps it so (`components/flow/flow.tsx`):
+
+- A piece of a trail is sent to the graphics chip once, then only fades. The portrait's lines are sent once.
+- `STEPS` lists how much to draw. A device whose frames run long moves down a step by itself, and remembers it for the visit.
+- Phones start lower, read positions a few times a second instead of every frame, and never download the smooth wheel scrolling.
+- Check changes with the CPU slowed 6x and software graphics (`--use-angle=swiftshader`). In December 2026 that gave about 55 frames a second on Home and 38 at the portrait, from 10 and 5 before.
+
+## Being found
+
+- `lib/seo.ts` gives each page its title, address, share picture and structured data. New pages use `pageMeta`.
+- `/llms.txt` and `/llms-full.txt` are the site as plain text for AI assistants, built from `config/` by `lib/llms.ts`.
+- `public/og.jpg` keeps the name inside the middle square, because chat apps crop to it.

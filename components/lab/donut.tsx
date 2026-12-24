@@ -8,14 +8,25 @@ const COLS = 62;
 const ROWS = 30;
 const SHADES = ".,-~:;=!*#$@";
 
+/* Every angle the loops use, worked out once. */
+const wave = (step: number) => {
+  const n = Math.ceil(6.28 / step);
+  return { n, sin: Float64Array.from({ length: n }, (_, k) => Math.sin(k * step)), cos: Float64Array.from({ length: n }, (_, k) => Math.cos(k * step)) };
+};
+const TUBE = wave(0.07);
+const RING = wave(0.025);
+
 /** The classic spinning donut: a torus, projected and shaded into characters. */
 function donut(a: number, b: number): string {
   const out = Array<string>(COLS * ROWS).fill(" ");
   const depth = new Float32Array(COLS * ROWS);
   const [sa, ca, sb, cb] = [Math.sin(a), Math.cos(a), Math.sin(b), Math.cos(b)];
-  for (let j = 0; j < 6.28; j += 0.07) {
-    for (let i = 0; i < 6.28; i += 0.025) {
-      const [si, ci, sj, cj] = [Math.sin(i), Math.cos(i), Math.sin(j), Math.cos(j)];
+  for (let j = 0; j < TUBE.n; j++) {
+    const sj = TUBE.sin[j];
+    const cj = TUBE.cos[j];
+    for (let i = 0; i < RING.n; i++) {
+      const si = RING.sin[i];
+      const ci = RING.cos[i];
       const h = 0.75 * cj + 2.1;
       const d = 1 / (si * h * sa + 0.75 * sj * ca + 5);
       const t = si * h * ca - 0.75 * sj * sa;

@@ -8,12 +8,14 @@ import { contributionsUnsorted } from "@/config/contributions";
 import { educations } from "@/config/educations";
 import { profile } from "@/config/profile";
 import { skillId, skillLabel, skillUsage } from "@/lib/skills";
+import { PERSON, abs, crumbs, jsonLd, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "About",
+export const metadata: Metadata = pageMeta({
+  title: "About, roles and skills",
   description: `${profile.name}: full stack engineer. Roles, skills with the projects behind them, and education.`,
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+  type: "profile",
+});
 
 /** One stroke for each project. */
 const Tally = ({ n }: { n: number }) => (
@@ -25,6 +27,7 @@ const Tally = ({ n }: { n: number }) => (
 export default function AboutPage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ "@type": "ProfilePage", url: abs("/about"), mainEntity: { "@type": "Person", ...PERSON, name: profile.name } }, crumbs(["About", "/about"]))} />
       <Top>
         <div className="grid gap-12 lg:grid-cols-[7fr_4fr] lg:items-center lg:gap-20">
           <div>

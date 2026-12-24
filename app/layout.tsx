@@ -19,9 +19,7 @@ export const metadata: Metadata = {
   keywords: [profile.name, ...profile.alternateNames, "Full Stack Software Engineer", "Next.js Developer", "React Native Developer"],
   authors: [{ name: profile.name, url: siteConfig.url }],
   creator: "kalanadidulanga",
-  // No og:url here: pages inherit this, and each sets its own canonical.
-  openGraph: { type: "website", locale: "en_US", title, description: siteConfig.description, siteName: siteConfig.name },
-  twitter: { card: "summary_large_image", title, description: siteConfig.description },
+  // What to share is set by each page: see lib/seo.ts.
 };
 
 export const viewport: Viewport = { themeColor: "#23102f" };

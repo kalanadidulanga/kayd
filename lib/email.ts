@@ -1,5 +1,6 @@
 import { siteConfig } from "@/config/site";
 import { profile } from "@/config/profile";
+import { SocialLinks } from "@/config/socials";
 import type { INTENTS } from "@/lib/contact";
 
 /**
@@ -21,67 +22,61 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-const C = { ink: "#23102f", paper: "#fff0dc", coral: "#ff6f61", field: "#f3dfc8", line: "#dcc6b4", muted: "#4f3b56" };
-const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+const C = { ink: "#23102f", paper: "#fff0dc", coral: "#ff6f61", field: "#f6e3cc", line: "#dcc6b4", muted: "#5a4561" };
+const FONT = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 const site = siteConfig.url.replace("https://", "");
+const text = (size: number, colour: string, more = "") => `margin:0;font:400 ${size}px/1.6 ${FONT};color:${colour};${more}`;
+const link = (href: string, label: string, colour: string) => `<a href="${href}" style="color:${colour};text-decoration:underline;">${label}</a>`;
 
-function rows(fields: [string, string][]) {
-  return fields
-    .map(
-      ([label, value]) => `
-      <tr>
-        <td style="padding:14px 16px 14px 0;border-top:1px solid ${C.line};width:120px;vertical-align:top;font:600 14px/1.7 ${FONT};color:${C.muted};">${label}</td>
-        <td style="padding:14px 0;border-top:1px solid ${C.line};vertical-align:top;font:400 15px/1.6 ${FONT};color:${C.ink};white-space:pre-wrap;">${value}</td>
-      </tr>`
-    )
-    .join("");
-}
-
-function layout({ preheader, kicker, title, accent, greeting, heading, paragraphs, fields, button }: {
+/** The picture on top is the site's own current, with the logo in it. */
+function layout({ preheader, title, paragraphs, quoteTitle, quote, facts, after, button }: {
   preheader: string;
-  kicker: string;
   title: string;
-  accent: string;
-  greeting: string;
-  heading: string;
   paragraphs: string[];
-  fields: [string, string][];
+  quoteTitle: string;
+  quote?: string;
+  facts: [string, string][];
+  after?: string;
   button: { href: string; label: string };
 }) {
+  const social = SocialLinks.filter((s) => ["GitHub", "LinkedIn"].includes(s.name));
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light only">
 <title>${title}</title>
 </head>
 <body style="margin:0;padding:0;background:${C.field};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.field};">
-  <tr><td align="center" style="padding:40px 16px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;overflow:hidden;">
-      <tr><td style="background:${C.ink};padding:36px 36px 40px;">
-        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-          <td style="padding-right:12px;"><img src="${siteConfig.url}/apple-icon.png" width="32" height="32" alt="KayD" style="display:block;border-radius:8px;"></td>
-          <td style="font:600 15px/1 ${FONT};color:${C.coral};">${kicker}</td>
-        </tr></table>
-        <p style="margin:28px 0 0;font:600 30px/1.15 ${FONT};letter-spacing:-.02em;color:${C.paper};">${title}<br><span style="color:${C.coral};">${accent}</span></p>
+  <tr><td align="center" style="padding:32px 12px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;border-radius:14px;overflow:hidden;">
+      <tr><td style="background:${C.ink};font:700 28px/1 ${FONT};color:${C.paper};text-align:center;">
+        <a href="${siteConfig.url}" style="color:${C.paper};text-decoration:none;"><img src="${siteConfig.url}/email/current.jpg" width="600" alt="KayD" style="display:block;width:100%;height:auto;border:0;"></a>
       </td></tr>
-      <tr><td style="background:${C.paper};padding:36px;">
-        <p style="margin:0;font:400 15px/1.4 ${FONT};color:${C.ink};">${greeting}</p>
-        <p style="margin:10px 0 0;font:600 24px/1.25 ${FONT};letter-spacing:-.01em;color:${C.ink};">${heading}</p>
-        ${paragraphs.map((p) => `<p style="margin:16px 0 0;font:400 15px/1.7 ${FONT};color:${C.muted};">${p}</p>`).join("")}
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;border-bottom:1px solid ${C.line};">${rows(fields)}</table>
-        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:32px;"><tr>
-          <td style="background:${C.ink};border-radius:99px;">
-            <a href="${button.href}" style="display:inline-block;padding:14px 26px;font:600 14px/1 ${FONT};color:${C.paper};text-decoration:none;">${button.label}</a>
+      <tr><td style="background:${C.paper};padding:40px 32px 44px;">
+        <h1 style="margin:0;font:400 32px/1.2 ${FONT};letter-spacing:-.03em;color:${C.ink};">${title}</h1>
+        ${paragraphs.map((p) => `<p style="${text(17, C.ink, "margin-top:16px;")}">${p}</p>`).join("")}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:32px;"><tr>
+          <td style="background:${C.field};border-radius:10px;padding:22px 24px;">
+            <p style="${text(14, C.muted)}">${quoteTitle}</p>
+            ${quote ? `<p style="${text(16, C.ink, "margin-top:8px;white-space:pre-wrap;word-break:break-word;")}">${quote}</p>` : ""}
+            ${facts.map(([label, value], i) => `<p style="${text(14, C.ink, `margin-top:${i ? 2 : 16}px;word-break:break-word;`)}"><span style="color:${C.muted};">${label}:</span> ${value}</p>`).join("")}
+          </td>
+        </tr></table>
+        ${after ? `<p style="${text(17, C.ink, "margin-top:28px;")}">${after}</p>` : ""}
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:28px;"><tr>
+          <td style="background:${C.coral};border-radius:99px;">
+            <a href="${button.href}" style="display:inline-block;padding:15px 28px;font:700 16px/1 ${FONT};color:${C.ink};text-decoration:none;">${button.label}</a>
           </td>
         </tr></table>
       </td></tr>
-      <tr><td style="background:${C.ink};padding:22px 36px;">
-        <p style="margin:0;font:400 12px/1.6 ${FONT};color:${C.paper};"><span style="color:${C.paper};font-weight:600;">${profile.displayName}</span>&nbsp; Full stack engineer. Web, mobile and desktop.</p>
-        <p style="margin:4px 0 0;font:400 12px/1.6 ${FONT};"><a href="${siteConfig.url}" style="color:${C.coral};text-decoration:none;">${site}</a></p>
+      <tr><td style="background:${C.ink};padding:26px 32px;">
+        <p style="${text(15, C.paper, "font-weight:700;")}">${profile.displayName}</p>
+        <p style="${text(14, C.paper, "margin-top:2px;")}">${profile.headline}</p>
+        <p style="${text(14, C.coral, "margin-top:12px;")}">${[link(siteConfig.url, site, C.coral), ...social.map((s) => link(s.link, s.name, C.coral))].join("&nbsp;&nbsp;&nbsp; ")}</p>
       </td></tr>
     </table>
   </td></tr>
@@ -90,14 +85,10 @@ function layout({ preheader, kicker, title, accent, greeting, heading, paragraph
 </html>`;
 }
 
-function fieldsOf(m: ContactMessage, safe: Record<"name" | "email" | "message", string>): [string, string][] {
-  return [
-    ["Name", safe.name],
-    ["Email", `<a href="mailto:${safe.email}" style="color:${C.ink};">${safe.email}</a>`],
-    ...(m.intent ? ([["About", INTENT_LABELS[m.intent]]] as [string, string][]) : []),
-    ["Message", safe.message],
-  ];
-}
+const factsOf = (m: ContactMessage, email: string): [string, string][] => [
+  ...(m.intent ? ([["About", INTENT_LABELS[m.intent]]] as [string, string][]) : []),
+  ["From", `${escapeHtml(m.name)}, <a href="mailto:${email}" style="color:${C.ink};">${email}</a>`],
+];
 
 function textOf(m: ContactMessage) {
   return [`Name: ${m.name}`, `Email: ${m.email}`, ...(m.intent ? [`About: ${INTENT_LABELS[m.intent]}`] : []), "", m.message].join("\n");
@@ -105,53 +96,57 @@ function textOf(m: ContactMessage) {
 
 /** The notice to Kalana. Replying goes to the visitor. */
 export function ownerEmail(m: ContactMessage) {
-  const safe = { name: escapeHtml(m.name), email: escapeHtml(m.email), message: escapeHtml(m.message) };
-  const about = m.intent ? INTENT_LABELS[m.intent].toLowerCase() : "a message";
+  const name = escapeHtml(m.name);
+  const email = escapeHtml(m.email);
   return {
     subject: `[KayD] ${m.intent ? INTENT_LABELS[m.intent] : "New message"} from ${m.name}`,
     text: textOf(m),
     html: layout({
-      preheader: `${safe.name} sent ${escapeHtml(about)} through ${site}.`,
-      kicker: "New message",
-      title: `${safe.name} wrote in.`,
-      accent: m.intent ? `About ${escapeHtml(about)}.` : "Through the contact form.",
-      greeting: "From the site",
-      heading: "Here is what they sent.",
+      preheader: escapeHtml(m.message.slice(0, 120)),
+      title: `${name} wrote to you`,
       paragraphs: ["Reply to this email and it goes straight to them."],
-      fields: fieldsOf(m, safe),
-      button: { href: `mailto:${safe.email}?subject=${encodeURIComponent("Re: your message")}`, label: `Reply to ${safe.name.split(" ")[0]}` },
+      quoteTitle: "Their message",
+      quote: escapeHtml(m.message),
+      facts: factsOf(m, email),
+      button: { href: `mailto:${email}?subject=${encodeURIComponent("Re: your message")}`, label: `Reply to ${name.split(" ")[0]}` },
     }),
   };
 }
 
-/** The copy to the visitor. Replying reaches Kalana. */
+const LINK = /https?:|www\.|[^\s@]\.(?!js\b)[a-z]{2,}\b/i;
+
+/**
+ * The confirmation to the visitor. Replying reaches Kalana. Anyone can type
+ * someone else's address into the form, so text with a link in it is not
+ * repeated here: that would let strangers send their links in his name.
+ */
 export function visitorEmail(m: ContactMessage) {
-  const safe = { name: escapeHtml(m.name), email: escapeHtml(m.email), message: escapeHtml(m.message) };
+  const email = escapeHtml(m.email);
+  const first = LINK.test(m.name) ? "" : m.name.split(" ")[0].slice(0, 30);
+  const quoted = !LINK.test(m.message);
+  const facts = factsOf({ ...m, name: first ? m.name : "You" }, email);
   return {
     subject: `Your message to ${profile.displayName}`,
     text: [
-      `Hi ${m.name},`,
+      first ? `Thanks, ${first}.` : "Thanks for writing.",
       "",
-      "Thanks for your message. It is in my inbox now, and here is a copy for you.",
-      "If anything changes, just reply to this email.",
+      "Your message is in my inbox. My reply will come to this address.",
       "",
-      textOf(m),
+      ...(quoted ? ["What you sent:", "", m.message, ""] : []),
+      "Forgot something? Just reply to this email.",
       "",
-      `${profile.displayName}, ${siteConfig.url}`,
+      `Kalana`,
+      siteConfig.url,
     ].join("\n"),
     html: layout({
-      preheader: "Your message is in my inbox. Here is a copy.",
-      kicker: "Message received",
-      title: "Thanks for writing.",
-      accent: "It is with me now.",
-      greeting: `Hi ${safe.name},`,
-      heading: "Thanks for your message.",
-      paragraphs: [
-        "It is in my inbox now, and there is a copy of it below for you.",
-        "If anything changes in the meantime, just reply to this email.",
-      ],
-      fields: fieldsOf(m, safe),
-      button: { href: siteConfig.url, label: `Visit ${site}` },
+      preheader: "Your message is in my inbox. My reply will come to this address.",
+      title: first ? `Thanks, ${escapeHtml(first)}` : "Thanks for writing",
+      paragraphs: ["Your message is in my inbox. My reply will come to this address."],
+      quoteTitle: quoted ? "What you sent" : "Sent through my contact form",
+      quote: quoted ? escapeHtml(m.message) : undefined,
+      facts,
+      after: "Forgot something? Just reply to this email.<br><br>Kalana",
+      button: { href: `${siteConfig.url}/work`, label: "See my work" },
     }),
   };
 }

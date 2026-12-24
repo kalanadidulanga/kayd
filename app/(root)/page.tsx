@@ -11,18 +11,17 @@ import { services } from "@/config/services";
 import { siteConfig } from "@/config/site";
 import { SocialLinks } from "@/config/socials";
 import { currentRoles, formatRange } from "@/config/work-history";
+import { CONTACT_EMAIL, jsonLd, pageMeta } from "@/lib/seo";
 import { skillLabel, skillUsage } from "@/lib/skills";
 import { siteStats } from "@/lib/stats";
 import { projectYears } from "@/lib/work";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = pageMeta({ title: `${profile.name} | ${siteConfig.name}`, description: siteConfig.description, path: "/" });
 
 // Tells search engines who the site is about, from the same config the
-// page renders. Escaped so no value can close the script tag.
+// page renders.
 const jobs = currentRoles.filter((r) => r.title && r.company !== "Freelance");
-const structuredData = JSON.stringify({
-  "@context": "https://schema.org",
-  "@graph": [
+const structuredData = jsonLd(
     {
       "@type": "Person",
       "@id": `${siteConfig.url}/#person`,
@@ -33,7 +32,10 @@ const structuredData = JSON.stringify({
       familyName: "Koralegedara",
       url: siteConfig.url,
       image: `${siteConfig.url}/Avatar.png`,
+      description: siteConfig.description,
+      email: `mailto:${CONTACT_EMAIL}`,
       jobTitle: jobs[0]?.title,
+      makesOffer: services.map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s.title, description: s.blurb } })),
       worksFor: jobs.map((r) => ({ "@type": "Organization", name: r.company })),
       sameAs: SocialLinks.filter((s) => !s.link.startsWith("mailto:")).map((s) => s.link),
       knowsAbout: skillUsage()
@@ -43,8 +45,7 @@ const structuredData = JSON.stringify({
         .map((s) => skillLabel(s.name)),
     },
     { "@type": "WebSite", "@id": `${siteConfig.url}/#website`, url: siteConfig.url, name: siteConfig.name, author: { "@id": `${siteConfig.url}/#person` } },
-  ],
-}).replace(/</g, "\\u003c");
+);
 
 const project = (id: string): ExperienceInterface => {
   const found = Experiences.find((e) => e.id === id);
@@ -76,7 +77,7 @@ const needs = services.map((s) => ({
 export default function IndexPage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={structuredData} />
 
       <div className="home">
         <section className="hero" data-flow="swirl" data-tone="ink" data-stop="Hello" aria-labelledby="name">

@@ -199,6 +199,34 @@ test("the skip link is first", async ({ page, browserName }) => {
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
 });
 
+test("the current really is drawn, on a phone and a desktop", async ({ page }) => {
+  for (const [width, height] of [[390, 800], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    if (!(await page.evaluate(() => !!document.createElement("canvas").getContext("webgl")))) test.skip();
+    await expect(page.locator(".flow[data-live]")).toBeAttached();
+    // Counts coral pixels in a strip the hero's words never reach.
+    const coral = async () => {
+      const png = (await page.screenshot({ clip: { x: 0, y: height - 160, width, height: 150 } })).toString("base64");
+      return page.evaluate(async (src) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${src}`;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const g = c.getContext("2d")!;
+        g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 120 && d[i] > d[i + 2] * 1.5) n++;
+        return n;
+      }, png);
+    };
+    await expect.poll(coral, { timeout: 15_000 }).toBeGreaterThan(150);
+  }
+});
+
 test.describe("contact form", () => {
   test("checks a field once touched", async ({ page }) => {
     await page.goto("/contact");
@@ -212,7 +240,7 @@ test.describe("contact form", () => {
     let fail = true;
     // Never reaches the mailer.
     await page.route("**/api/contact", (route) =>
-      route.fulfill(fail ? { status: 500, contentType: "application/json", body: '{"error":"x"}' } : { status: 200, contentType: "application/json", body: '{"ok":true}' })
+      route.fulfill(fail ? { status: 500, contentType: "application/json", body: '{"error":"x"}' } : { status: 200, contentType: "application/json", body: '{"ok":true,"copied":true}' })
     );
     await page.goto("/contact");
     await page.getByLabel("Name").fill("Ann Perera");
@@ -223,6 +251,6 @@ test.describe("contact form", () => {
     await expect(page.getByLabel("Name")).toHaveValue("Ann Perera");
     fail = false;
     await page.getByRole("button", { name: "Send message" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Received" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Received" })).toContainText("a copy is on its way to ann@example.com");
   });
 });

@@ -3,12 +3,11 @@ import Link from "next/link";
 
 import { Top } from "@/components/flow/top";
 import { publishedNotes } from "@/config/notes";
+import { pageMeta } from "@/lib/seo";
 import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Notes",
-  description: "Engineering notes: the reasoning behind decisions in systems I have built.",
-  alternates: { canonical: "/notes" },
+  ...pageMeta({ title: "Engineering notes", description: "Engineering notes: the reasoning behind decisions in systems I have built.", path: "/notes" }),
   robots: publishedNotes.length ? undefined : { index: false },
 };
 

@@ -7,9 +7,9 @@ import { Top } from "@/components/flow/top";
 import { Experiences } from "@/config/experience";
 import { publishedNotes, type NoteBlock } from "@/config/notes";
 import { profile } from "@/config/profile";
-import { siteConfig } from "@/config/site";
 import { formatDate } from "@/lib/utils";
 import { projectCover } from "@/lib/work";
+import { PERSON, abs, crumbs, jsonLd, pageMeta } from "@/lib/seo";
 
 interface NoteProps {
   params: Promise<{ slug: string }>;
@@ -23,12 +23,7 @@ export async function generateMetadata({ params }: NoteProps): Promise<Metadata>
   const { slug } = await params;
   const note = publishedNotes.find((n) => n.slug === slug);
   if (!note) return {};
-  return {
-    title: note.title,
-    description: note.summary,
-    alternates: { canonical: `/notes/${note.slug}` },
-    openGraph: { type: "article", siteName: "KayD", title: note.title, description: note.summary, publishedTime: note.published, modifiedTime: note.updated },
-  };
+  return pageMeta({ title: note.title, description: note.summary, path: `/notes/${note.slug}`, type: "article", published: note.published, updated: note.updated });
 }
 
 function Block({ block }: { block: NoteBlock }) {
@@ -62,19 +57,25 @@ export default async function NotePage({ params }: NoteProps) {
   const note = publishedNotes.find((n) => n.slug === slug);
   if (!note) notFound();
   const related = Experiences.filter((e) => note.related?.includes(e.id));
-  const ld = JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: note.title,
-    description: note.summary,
-    datePublished: note.published,
-    dateModified: note.updated ?? note.published,
-    url: `${siteConfig.url}/notes/${note.slug}`,
-    author: { "@type": "Person", "@id": `${siteConfig.url}/#person`, name: profile.name },
-  }).replace(/</g, "\\u003c");
+  const url = abs(`/notes/${note.slug}`);
+  const ld = jsonLd(
+    {
+      "@type": "BlogPosting",
+      headline: note.title,
+      description: note.summary,
+      keywords: note.topics.join(", "),
+      datePublished: note.published,
+      dateModified: note.updated ?? note.published,
+      url,
+      mainEntityOfPage: url,
+      image: abs("/og.jpg"),
+      author: { "@type": "Person", ...PERSON, name: profile.name, url: abs("") },
+    },
+    crumbs(["Notes", "/notes"], [note.title, `/notes/${note.slug}`])
+  );
   return (
     <article>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ld} />
       <Top>
         <p>
           <Link href="/notes" className="link font-semibold">

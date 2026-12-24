@@ -19,6 +19,8 @@ export function ScrollWave() {
 
   useEffect(() => {
     const el = bar.current!;
+    // Hidden without a mouse (see .wave), so there is nothing to draw.
+    if (getComputedStyle(el).display === "none") return;
     const [rest, done] = el.querySelectorAll("path");
     const dot = el.querySelector<HTMLElement>(".wave-dot")!;
     document.documentElement.classList.add("waved");
