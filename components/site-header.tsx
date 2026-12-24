@@ -38,14 +38,16 @@ export function SiteHeader() {
   return (
     <header className="head" data-top={top || undefined} data-fold={(fold && !!part) || undefined}>
       <div className="head-bar" onPointerEnter={(e) => e.pointerType === "mouse" && setFold(false)} onFocus={() => setFold(false)}>
-        <Link href="/" aria-label="KayD, home" data-rock="4" className="head-logo d">
-          {/* The K of KayD: two lines rise together, then the coral one leaves. */}
-          <svg viewBox="0 0 26 28" aria-hidden="true" className="head-mark">
-            <path d="M2 2v24" />
-            <path d="M12.5 14.5c5.5 0 9 4 11.5 11.5" />
-            <path className="hot" pathLength={1} d="M8.5 26v-4C8.5 12 18 13 24 2" />
+        <Link href="/" aria-label="KayD, home" data-rock="4" className="head-logo">
+          {/* One line writes the name; the y runs off as the current. */}
+          <svg viewBox="0 0 78 39" aria-hidden="true">
+            <path d="M3 3v23M14.5 12C13.5 17 9 19.5 3 19.5M8.5 19c4 .3 6.300 3 7 7" />
+            <circle cx="28" cy="19" r="7" />
+            <path d="M35 12v14M42 12v7a6.5 6.5 0 0 0 13 0" />
+            <circle cx="68" cy="19" r="7" />
+            <path d="M75 3v23" />
+            <path className="hot" pathLength={1} d="M55 12v13c0 7-4 10-9.5 10-8 0-11.5-3-20-3S12 36 3 36" />
           </svg>
-          ayD
         </Link>
         <div className="head-mid">
           <span aria-hidden="true" className="head-part">
