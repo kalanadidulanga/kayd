@@ -280,6 +280,7 @@ a.skill:hover { color: var(--coral); }
 
 /* The resume: a sheet of paper in the current. */
 .sheet { width: min(100%, 60rem); margin-inline: auto; border-radius: 0.4rem; padding: clamp(1.5rem, 6vw, 5rem); }
+@media (max-width: 359px) { .sheet { padding-inline: 0.8rem; } }
 .sheet h2 { border-bottom: 1.5px solid var(--ink); padding-bottom: 0.5rem; }
 
 .top { padding-top: calc(var(--head) + 3.5rem); min-height: 78svh; }

@@ -8,7 +8,7 @@ const pages = [
   { path: "/about", heading: profile.name },
   { path: "/lab", heading: "Lab" },
   { path: "/notes", heading: "Notes" },
-  { path: "/contact", heading: "Tell me what needs to work better." },
+  { path: "/contact", heading: "Tell me what needs to work better" },
   { path: "/resume", heading: profile.name },
 ];
 
