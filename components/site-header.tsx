@@ -4,8 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { Logo } from "@/components/logo";
 import { routesConfig } from "@/config/routes";
 import { onScroll, stops } from "@/lib/motion";
+
+/** How fast the current runs through the logo. */
+const pace = (el: Element, rate: number) => el.getAnimations({ subtree: true }).forEach((a) => a.updatePlaybackRate(rate));
 
 /**
  * At the top of a page, a full-width bar. Scroll down and it folds into a
@@ -38,15 +42,8 @@ export function SiteHeader() {
   return (
     <header className="head" data-top={top || undefined} data-fold={(fold && !!part) || undefined}>
       <div className="head-bar" onPointerEnter={(e) => e.pointerType === "mouse" && setFold(false)} onFocus={() => setFold(false)}>
-        <Link href="/" aria-label="KayD, home" data-rock="4" className="head-logo">
-          {/* One line writes the name; the y runs off as the current. */}
-          <svg viewBox="0 0 90 39" aria-hidden="true">
-            <path d="M3 3v23M18.5 3C17.5 10.5 12 15 3 15M10.5 14c5 .8 8 5 9 12" />
-            <circle cx="32.5" cy="19" r="7" />
-            <path d="M39.5 12v14M47 12v7a6.5 6.5 0 0 0 13 0" />
-            <path className="hot" pathLength={1} d="M60 12v13c0 7-4 10-9.5 10-8 0-13-3-22-3S13 36 3 36" />
-            <path d="M67.5 3H76a11.5 11.5 0 0 1 0 23h-8.5z" />
-          </svg>
+        <Link href="/" aria-label="KayD, home" data-rock="4" className="head-logo" onPointerEnter={(e) => pace(e.currentTarget, 4)} onPointerLeave={(e) => pace(e.currentTarget, 1)}>
+          <Logo />
         </Link>
         <div className="head-mid">
           <span aria-hidden="true" className="head-part">

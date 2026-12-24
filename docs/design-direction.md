@@ -46,7 +46,7 @@ Both are open source (SIL OFL).
 5. Lab: the lines circle a donut you can spin.
 6. Contact: a sent message rings out through the lines. So does any click, anywhere.
 7. The header folds into a pill naming the section. The scroll bar is one strand that ripples; drag it, or press near a mark. Mouse only; touch keeps the native bar.
-8. The logo: "KayD" written with one line, and the tail of the y runs back under the name as the current. Point at it and the tail draws again. The icon is the K over the same wave.
+8. The logo: "KayD" in the heaviest Unbounded, made only of wavy cream and coral lines that keep running through the letters. Point at it and they run faster. The icon is the K cut from the same lines, fewer and thicker so it holds at tab size.
 9. The footer: everything turns around "Say hello".
 
 ## Rules

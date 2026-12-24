@@ -90,10 +90,11 @@
 .head[data-top] .head-bar { width: min(100%, 78rem); background: transparent; color: var(--fg); box-shadow: 0 0 0 1.5px transparent; }
 .head[data-fold] .head-bar { width: min(100%, 27rem); }
 .head-logo { justify-self: start; }
-.head-logo svg { display: block; height: 2.6rem; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
-.head-logo .hot { stroke: var(--coral); stroke-dasharray: 1; }
-.head-logo:hover .hot { animation: draw 0.9s var(--out); }
-@keyframes draw { from { stroke-dashoffset: 1; } }
+.head-logo svg { display: block; height: 2.3rem; fill: none; stroke: currentColor; stroke-width: 1.65; }
+.head-logo .hot { stroke: var(--coral); }
+.head[data-top] .head-logo .hot { stroke: var(--hi); }
+.logo-run { animation: logo-run 3.5s linear infinite; }
+@keyframes logo-run { to { transform: translateX(90px); } }
 .head-mid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; }
 .head-part, .head-nav { grid-area: 1 / 1; transition: opacity 0.25s, transform 0.5s var(--out); }
 .head-part { font-weight: 700; white-space: nowrap; opacity: 0; transform: translateY(1.2rem); pointer-events: none; }
@@ -113,8 +114,9 @@
 @media (max-width: 767px) {
   .head-nav, .head-cta { display: none; }
   .head-menu { display: block; padding-inline: 1rem; }
-  .head-logo svg { height: 2.3rem; }
-  .head-bar { width: 100%; }
+  .head-logo svg { height: 1.75rem; }
+  .head-bar { width: 100%; grid-template-columns: auto 1fr auto; }
+  .head[data-fold] .head-mid { width: auto; }
   .head-part { transform: translateY(1.2rem); }
 }
 
