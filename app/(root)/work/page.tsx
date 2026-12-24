@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
 import { Top } from "@/components/flow/top";
-import { Explorer, ExplorerView } from "@/components/work/explorer";
+import { Explorer } from "@/components/work/explorer";
 import { Experiences } from "@/config/experience";
 import { summarize } from "@/lib/work";
 
@@ -26,9 +25,7 @@ export default function WorkPage() {
       </Top>
       <section aria-label="Projects" data-flow="drift" data-tone="cream" data-stop="Projects" className="pb-40 pt-20">
         <div className="wrap">
-          <Suspense fallback={<ExplorerView projects={projects} />}>
-            <Explorer projects={projects} />
-          </Suspense>
+          <Explorer projects={projects} />
         </div>
       </section>
     </>

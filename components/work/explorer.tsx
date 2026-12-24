@@ -2,8 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { DOMAINS, PLATFORMS, type Platform, type ProjectSummary } from "@/lib/work";
 import type { Domain } from "@/config/experience";
@@ -11,15 +10,25 @@ import type { Domain } from "@/config/experience";
 type Filters = { q: string; domain: string; platform: string; tech: string };
 const NONE: Filters = { q: "", domain: "", platform: "", tech: "" };
 
-/** Reads the filters from the address, so /work?tech=React opens already filtered. */
-export function Explorer({ projects }: { projects: ProjectSummary[] }) {
-  const params = useSearchParams();
-  const initial = { q: params.get("q") ?? "", domain: params.get("domain") ?? "", platform: params.get("platform") ?? "", tech: params.get("tech") ?? "" };
-  return <ExplorerView projects={projects} initial={initial} ready />;
-}
+const fromAddress = (search: string): Filters => {
+  const q = new URLSearchParams(search);
+  return { q: q.get("q") ?? "", domain: q.get("domain") ?? "", platform: q.get("platform") ?? "", tech: q.get("tech") ?? "" };
+};
 
-export function ExplorerView({ projects, initial = NONE, ready = false }: { projects: ProjectSummary[]; initial?: Filters; ready?: boolean }) {
-  const [f, setF] = useState(initial);
+/**
+ * Every project, by year. The filters start from the address, so
+ * /work?tech=React opens already filtered. The server sends the whole list and
+ * the browser keeps those same elements, so an early click is never lost.
+ */
+export function Explorer({ projects }: { projects: ProjectSummary[] }) {
+  const search = useSyncExternalStore<string | null>(
+    () => () => {},
+    () => window.location.search,
+    () => null
+  );
+  const ready = search !== null;
+  const [own, setF] = useState<Filters>();
+  const f = own ?? (search ? fromAddress(search) : NONE);
   const [peek, setPeek] = useState(() => projects.filter((p) => p.cover).slice(0, 1));
 
   function set(patch: Partial<Filters>) {

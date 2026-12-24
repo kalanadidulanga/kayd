@@ -127,6 +127,24 @@ test.describe("work index", () => {
     await expect(page.locator(".peek img").last()).toHaveAttribute("src", /snake/i);
   });
 
+  test("keeps the same rows once the page wakes up, so an early click lands", async ({ page }) => {
+    await page.addInitScript(() => {
+      new MutationObserver((_, o) => {
+        const row = document.querySelector(".row");
+        if (row) ((window as never as { row: Element }).row = row), o.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto("/work");
+    await expect(page.getByLabel("Search")).toBeEnabled();
+    expect(await page.evaluate(() => (window as never as { row: Element }).row.isConnected)).toBe(true);
+  });
+
+  test("a skill on the About page opens the work that uses it", async ({ page }) => {
+    await page.goto("/about");
+    await page.locator("#skills").getByRole("link", { name: /^Shopify/ }).click();
+    await expect(page.getByRole("status")).toContainText("using Shopify");
+  });
+
   test("opens filtered from a link", async ({ page }) => {
     await page.goto("/work?tech=Go");
     await expect(page.getByRole("status")).toContainText("using Go");
