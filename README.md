@@ -44,7 +44,7 @@ Features degrade individually rather than failing the build.
 
 ## Design
 
-The design is "Triplicate": a carbon-copy bill book in exactly three colours.
+The design is "The current": one field of moving lines behind every page, in exactly three colours.
 Read [`docs/design-direction.md`](docs/design-direction.md) before changing how
 anything looks. `docs/portfolio-vision/` and `docs/superpowers/` describe
 earlier versions of the site.

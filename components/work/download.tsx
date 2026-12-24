@@ -15,20 +15,20 @@ export async function Download({ exp }: { exp: ExperienceInterface }) {
   const latest = releases.find((r) => r.installer);
   const repo = `https://github.com/${release.repo}`;
   return (
-    <section id="download" aria-labelledby="download-title" className="on-pink">
-      <div className="wrap grid items-center gap-12 py-16 lg:grid-cols-[5fr_7fr]">
-        <div>
-          <h2 id="download-title" className="d d-md">
+    <section id="download" aria-labelledby="download-title" data-flow="river" data-tone="coral" data-stop="Download" className="band">
+      <div className="wrap grid items-center gap-x-20 gap-y-12 lg:grid-cols-[5fr_7fr]">
+        <div data-rock="14">
+          <h2 id="download-title" className="d d-lg">
             Download {exp.companyName}
           </h2>
           <p className="mt-4">
             {release.platform}.{" "}
             {latest ? `Version ${latest.version}, released ${day(latest.date)}.` : "The latest version is on GitHub."}
           </p>
-          <a href={latest?.installer?.url ?? `${repo}/releases/latest`} className="key key-hi mt-7">
+          <a href={latest?.installer?.url ?? `${repo}/releases/latest`} className="key mt-7">
             {latest?.installer ? `Download for Windows, ${megabytes(latest.installer.size)}` : "Get it on GitHub"}
           </a>
-          <ul className="mt-8 list-disc space-y-2 pl-5">
+          <ul className="lined mt-9">
             {release.facts.map((f) => (
               <li key={f}>{f}</li>
             ))}
@@ -44,8 +44,8 @@ export async function Download({ exp }: { exp: ExperienceInterface }) {
           </p>
         </div>
         <figure>
-          <Image src={release.shots.light} alt={`${exp.companyName} running, on its Home tab`} width={1520} height={1080} sizes="(min-width: 1024px) 58vw, 100vw" priority className="h-auto w-full border-[3px] border-ink" />
-          <figcaption className="mt-3">A screenshot of the real window.</figcaption>
+          <Image src={release.shots.light} alt={`${exp.companyName} running, on its Home tab`} width={1520} height={1080} sizes="(min-width: 1024px) 58vw, 100vw" preload data-rock="8" className="shot" />
+          <figcaption className="mt-4 w-fit" data-rock="8">A screenshot of the real window.</figcaption>
         </figure>
       </div>
     </section>

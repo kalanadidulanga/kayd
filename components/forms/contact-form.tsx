@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 
 import { services } from "@/config/services";
 import { INTENTS, contactSchema } from "@/lib/contact";
+import { splash } from "@/lib/motion";
 
 type Values = z.infer<typeof contactSchema>;
 
@@ -29,7 +30,6 @@ const INTENT_LABELS: Record<(typeof INTENTS)[number], string> = {
   collaboration: "A collaboration",
   question: "A question",
 };
-
 
 /**
  * The contact form. Labels are always visible; each field checks itself once
@@ -59,13 +59,13 @@ export function ContactForm({ email }: { email: string }) {
   });
   const { errors } = form.formState;
 
-  // A ticket from the home page arrives as ?need=pos,mobile.
+  // A build picked on the home page arrives as ?need=pos,mobile.
   useEffect(() => {
     const need = new URLSearchParams(window.location.search).get("need")?.split(",") ?? [];
     const titles = services.filter((s) => need.includes(s.icon)).map((s) => s.title);
     if (!titles.length || form.getValues("message")) return;
     form.setValue("intent", "project");
-    form.setValue("message", `I need:\n${titles.map((t) => `1 x ${t}`).join("\n")}\n\n`);
+    form.setValue("message", `I need:\n${titles.map((t) => `- ${t}`).join("\n")}\n\n`);
   }, [form]);
 
   function renderTurnstile() {
@@ -91,6 +91,7 @@ export function ContactForm({ email }: { email: string }) {
       if (response.ok) {
         form.reset();
         setStatus("sent");
+        splash();
         return;
       }
       const body = (await response.json().catch(() => ({}))) as { error?: string };
@@ -109,9 +110,9 @@ export function ContactForm({ email }: { email: string }) {
 
   if (status === "sent") {
     return (
-      <div role="status" className="py-8">
-        <p className="stamp d d-lg feed bg-pink">Received</p>
-        <p className="lead mt-10 max-w-md">Your message is in my inbox. Replies go to the email address you gave.</p>
+      <div role="status" className="rise w-fit self-center" data-rock="20">
+        <p className="d d-xl">Received</p>
+        <p className="lead mt-6 max-w-md">Your message is in my inbox. Replies go to the email address you gave.</p>
         <button type="button" onClick={() => setStatus("idle")} className="link mt-6">
           Write another
         </button>
@@ -133,98 +134,96 @@ export function ContactForm({ email }: { email: string }) {
       className="relative"
     >
       <fieldset disabled={!ready} className="min-w-0">
-      <div className="grid gap-6 sm:grid-cols-2">
-        <div>
-          <label htmlFor="name" className="block font-semibold">
-            Name
-          </label>
-          <input id="name" autoComplete="name" aria-invalid={!!errors.name} aria-describedby={describe("name")} className={"field mt-2"} {...form.register("name")} />
-          {errors.name ? (
-            <p id="name-error" className="err">
-              {errors.name.message}
-            </p>
-          ) : null}
-        </div>
-        <div>
-          <label htmlFor="email" className="block font-semibold">
-            Email
-          </label>
-          <input id="email" type="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={describe("email")} className={"field mt-2"} {...form.register("email")} />
-          {errors.email ? (
-            <p id="email-error" className="err">
-              {errors.email.message}
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      <fieldset className="mt-7">
-        <legend className="font-semibold">
-          What is it about? <span className="font-normal">Optional</span>
-        </legend>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {INTENTS.map((intent) => (
-            <label key={intent} className="cursor-pointer">
-              <input type="radio" value={intent} className="peer sr-only" {...form.register("intent")} />
-              <span className="inline-flex min-h-11 items-center border-2 border-ink px-4 transition-colors hover:bg-pink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
-                {INTENT_LABELS[intent]}
-              </span>
+        <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+          <div>
+            <label htmlFor="name" className="block font-semibold">
+              Name
             </label>
-          ))}
+            <input id="name" autoComplete="name" aria-invalid={!!errors.name} aria-describedby={describe("name")} className="field" {...form.register("name")} />
+            {errors.name ? (
+              <p id="name-error" className="err">
+                {errors.name.message}
+              </p>
+            ) : null}
+          </div>
+          <div>
+            <label htmlFor="email" className="block font-semibold">
+              Email
+            </label>
+            <input id="email" type="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={describe("email")} className="field" {...form.register("email")} />
+            {errors.email ? (
+              <p id="email-error" className="err">
+                {errors.email.message}
+              </p>
+            ) : null}
+          </div>
         </div>
-      </fieldset>
 
-      <div className="mt-7">
-        <label htmlFor="message" className="block font-semibold">
-          Message
-        </label>
-        <textarea
-          id="message"
-          rows={6}
-          aria-invalid={!!errors.message}
-          aria-describedby={describe("message")}
-          className={"field mt-2 min-h-48 leading-relaxed"}
-          {...form.register("message")}
-        />
-        {errors.message ? (
-          <p id="message-error" className="err">
-            {errors.message.message}
+        <fieldset className="mt-10">
+          <legend className="font-semibold">
+            What is it about? <span className="font-normal">Optional</span>
+          </legend>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {INTENTS.map((intent) => (
+              <label key={intent} className="chip cursor-pointer">
+                <input type="radio" value={intent} className="sr-only" {...form.register("intent")} />
+                {INTENT_LABELS[intent]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="mt-10">
+          <label htmlFor="message" className="block font-semibold">
+            Message
+          </label>
+          <textarea
+            id="message"
+            rows={6}
+            aria-invalid={!!errors.message}
+            aria-describedby={describe("message")}
+            className="field min-h-48 leading-relaxed"
+            {...form.register("message")}
+          />
+          {errors.message ? (
+            <p id="message-error" className="err">
+              {errors.message.message}
+            </p>
+          ) : null}
+        </div>
+
+        {/* A trap for bots: off screen, out of the tab order, hidden from
+            screen readers. People leave it empty; bots fill every field. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+          <label>
+            Website
+            <input name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+          </label>
+        </div>
+
+        {TURNSTILE_KEY ? (
+          <>
+            <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" onReady={renderTurnstile} />
+            <div ref={widget} className="mt-6" />
+          </>
+        ) : null}
+
+        {error ? (
+          <p role="alert" className="mt-6 rounded-[0.6rem] bg-coral px-5 py-3 font-semibold text-ink">
+            {error}
           </p>
         ) : null}
-      </div>
 
-      {/* A trap for bots: off screen, out of the tab order, hidden from
-          screen readers. People leave it empty; bots fill every field. */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-        <label>
-          Website
-          <input name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
-        </label>
-      </div>
-
-      {TURNSTILE_KEY ? (
-        <>
-          <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" onReady={renderTurnstile} />
-          <div ref={widget} className="mt-6" />
-        </>
-      ) : null}
-
-      {error ? (
-        <p role="alert" className="mt-6 bg-ink px-4 py-3 font-semibold text-paper">
-          {error}
-        </p>
-      ) : null}
-
-      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <button
-          type="submit"
-          disabled={status === "sending"}
-          className="key bg-pink disabled:opacity-70"
-        >
-          {status === "sending" ? "Sending…" : "Send message"}
-        </button>
-        <p className="text-[0.95rem]">Sent straight to my email. Nothing is stored on this site.</p>
-      </div>
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <button
+            type="submit"
+            disabled={status === "sending"}
+            className="key"
+          >
+            {status === "sending" ? "Sending…" : "Send message"}
+          </button>
+          <p className="text-[0.95rem]">Sent straight to my email. Nothing is stored on this site.</p>
+        </div>
       </fieldset>
     </form>
   );

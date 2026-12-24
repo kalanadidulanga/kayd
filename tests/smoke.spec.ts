@@ -15,7 +15,7 @@ const pages = [
 test("home page renders", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/KayD/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("I build the software behind the counter.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(profile.displayName);
 });
 
 for (const { path, heading } of pages) {

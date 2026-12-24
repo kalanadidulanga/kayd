@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-// The first page is simply there. Every page after it feeds out of the printer.
+// The first page is simply there. Every page after it fades in.
 let visited = false;
 
 export default function Template({ children }: { children: React.ReactNode }) {
@@ -10,5 +10,5 @@ export default function Template({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     visited = true;
   }, []);
-  return <div className={feed ? "feed" : undefined}>{children}</div>;
+  return <div className={feed ? "arrive" : undefined}>{children}</div>;
 }

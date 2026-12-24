@@ -1,32 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+
+import { Flow } from "@/components/flow/flow";
+
 export const metadata: Metadata = { title: "Not found", robots: { index: false } };
 
 export default function NotFound() {
   return (
-    <main className="on-ink grid min-h-[100dvh] place-items-center px-5 py-16">
-      <div className="ticket feed w-full max-w-[25rem] rotate-2">
-        <div className="ticket-body text-center">
-          <h1 className="d d-md">This page is not in the book</h1>
-          <p className="mt-4">The address may be old or mistyped. Nothing was charged.</p>
-          <p className="rule print mt-6 flex justify-between pt-4 text-[1.05rem] font-bold">
-            <span>Pages found</span>
-            <span>0</span>
-          </p>
-          <nav aria-label="Back into the site" className="rule mt-4 flex justify-center gap-6 pt-5 font-semibold">
-            <Link href="/" className="link">
-              Home
-            </Link>
-            <Link href="/work" className="link">
-              Work
-            </Link>
-            <Link href="/contact" className="link">
-              Contact
-            </Link>
-          </nav>
-        </div>
-      </div>
+    <>
+    <Flow />
+    <main data-flow="swirl" data-tone="ink" className="relative grid min-h-[100dvh] content-center justify-items-center overflow-clip px-5 text-center">
+      <h1 className="d d-xl relative" data-rock="10">Nothing flows through here</h1>
+      <p className="lead relative mt-5 max-w-[34ch]">There is no page at this address. It may be old or mistyped.</p>
+      <nav aria-label="Back into the site" className="relative z-10 mt-7 flex flex-wrap justify-center gap-3">
+        <Link href="/" className="key">
+          Home
+        </Link>
+        <Link href="/work" className="key">
+          Work
+        </Link>
+        <Link href="/contact" className="key">
+          Contact
+        </Link>
+      </nav>
     </main>
+    </>
   );
 }

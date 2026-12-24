@@ -21,15 +21,7 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-const C = {
-  canvas: "#2222c8",
-  pink: "#ffa6cf",
-  ink: "#2222c8",
-  muted: "#4a4ad0",
-  paper: "#f4f5fb",
-  field: "#e3e5f7",
-  line: "#c3c6ee",
-};
+const C = { ink: "#23102f", paper: "#fff0dc", coral: "#ff6f61", field: "#f3dfc8", line: "#dcc6b4", muted: "#4f3b56" };
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 const site = siteConfig.url.replace("https://", "");
 
@@ -38,7 +30,7 @@ function rows(fields: [string, string][]) {
     .map(
       ([label, value]) => `
       <tr>
-        <td style="padding:14px 16px 14px 0;border-top:1px solid ${C.line};width:120px;vertical-align:top;font:600 11px/1.6 ${FONT};letter-spacing:.08em;text-transform:uppercase;color:${C.muted};">${label}</td>
+        <td style="padding:14px 16px 14px 0;border-top:1px solid ${C.line};width:120px;vertical-align:top;font:600 14px/1.7 ${FONT};color:${C.muted};">${label}</td>
         <td style="padding:14px 0;border-top:1px solid ${C.line};vertical-align:top;font:400 15px/1.6 ${FONT};color:${C.ink};white-space:pre-wrap;">${value}</td>
       </tr>`
     )
@@ -69,28 +61,27 @@ function layout({ preheader, kicker, title, accent, greeting, heading, paragraph
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.field};">
   <tr><td align="center" style="padding:40px 16px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;overflow:hidden;">
-      <tr><td style="background:${C.canvas};padding:36px 36px 40px;">
+      <tr><td style="background:${C.ink};padding:36px 36px 40px;">
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
           <td style="padding-right:12px;"><img src="${siteConfig.url}/apple-icon.png" width="32" height="32" alt="KayD" style="display:block;border-radius:8px;"></td>
-          <td style="font:600 11px/1 ${FONT};letter-spacing:.18em;text-transform:uppercase;color:${C.pink};">${kicker}</td>
+          <td style="font:600 15px/1 ${FONT};color:${C.coral};">${kicker}</td>
         </tr></table>
-        <p style="margin:28px 0 0;font:600 30px/1.15 ${FONT};letter-spacing:-.02em;color:#f4f5fb;">${title}<br><span style="color:${C.pink};">${accent}</span></p>
-        <div style="margin-top:28px;width:56px;height:2px;background:${C.pink};border-radius:2px;"></div>
+        <p style="margin:28px 0 0;font:600 30px/1.15 ${FONT};letter-spacing:-.02em;color:${C.paper};">${title}<br><span style="color:${C.coral};">${accent}</span></p>
       </td></tr>
       <tr><td style="background:${C.paper};padding:36px;">
-        <p style="margin:0;font:600 12px/1.4 ${FONT};letter-spacing:.08em;text-transform:uppercase;color:#2222c8;">${greeting}</p>
+        <p style="margin:0;font:400 15px/1.4 ${FONT};color:${C.ink};">${greeting}</p>
         <p style="margin:10px 0 0;font:600 24px/1.25 ${FONT};letter-spacing:-.01em;color:${C.ink};">${heading}</p>
         ${paragraphs.map((p) => `<p style="margin:16px 0 0;font:400 15px/1.7 ${FONT};color:${C.muted};">${p}</p>`).join("")}
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;border-bottom:1px solid ${C.line};">${rows(fields)}</table>
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:32px;"><tr>
-          <td style="background:${C.canvas};border-radius:8px;">
-            <a href="${button.href}" style="display:inline-block;padding:14px 26px;font:600 14px/1 ${FONT};color:#f4f5fb;text-decoration:none;">${button.label} <span style="color:${C.pink};">&rarr;</span></a>
+          <td style="background:${C.ink};border-radius:99px;">
+            <a href="${button.href}" style="display:inline-block;padding:14px 26px;font:600 14px/1 ${FONT};color:${C.paper};text-decoration:none;">${button.label}</a>
           </td>
         </tr></table>
       </td></tr>
-      <tr><td style="background:${C.canvas};padding:22px 36px;">
-        <p style="margin:0;font:400 12px/1.6 ${FONT};color:#f4f5fb;"><span style="color:#f4f5fb;font-weight:600;">${profile.displayName}</span>&nbsp; Full stack engineer. Web, mobile and desktop.</p>
-        <p style="margin:4px 0 0;font:400 12px/1.6 ${FONT};"><a href="${siteConfig.url}" style="color:${C.pink};text-decoration:none;">${site}</a></p>
+      <tr><td style="background:${C.ink};padding:22px 36px;">
+        <p style="margin:0;font:400 12px/1.6 ${FONT};color:${C.paper};"><span style="color:${C.paper};font-weight:600;">${profile.displayName}</span>&nbsp; Full stack engineer. Web, mobile and desktop.</p>
+        <p style="margin:4px 0 0;font:400 12px/1.6 ${FONT};"><a href="${siteConfig.url}" style="color:${C.coral};text-decoration:none;">${site}</a></p>
       </td></tr>
     </table>
   </td></tr>
@@ -102,7 +93,7 @@ function layout({ preheader, kicker, title, accent, greeting, heading, paragraph
 function fieldsOf(m: ContactMessage, safe: Record<"name" | "email" | "message", string>): [string, string][] {
   return [
     ["Name", safe.name],
-    ["Email", `<a href="mailto:${safe.email}" style="color:#2222c8;">${safe.email}</a>`],
+    ["Email", `<a href="mailto:${safe.email}" style="color:${C.ink};">${safe.email}</a>`],
     ...(m.intent ? ([["About", INTENT_LABELS[m.intent]]] as [string, string][]) : []),
     ["Message", safe.message],
   ];

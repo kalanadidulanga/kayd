@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Top } from "@/components/flow/top";
 import { publishedNotes } from "@/config/notes";
 import { formatDate } from "@/lib/utils";
 
@@ -13,24 +14,30 @@ export const metadata: Metadata = {
 
 export default function NotesPage() {
   return (
-    <div className="wrap pb-28 pt-28 md:pt-36">
-      <h1 className="d d-xl" style={{ "--w": 130 } as React.CSSProperties}>
-        Notes
-      </h1>
-      <p className="lead mb-14 mt-6 max-w-[44ch]">Why I built things the way I did, one decision at a time.</p>
-      <ul data-testid="notes-index" className="border-b-2 border-[var(--line)]">
-        {publishedNotes.map((n) => (
-          <li key={n.slug}>
-            <Link href={`/notes/${n.slug}`} className="row !py-8">
-              <span className="name d d-lg max-w-[18ch]">{n.title}</span>
-              <time dateTime={n.published} className="pt-2">
-                {formatDate(n.published)}
-              </time>
-              <span className="lead col-span-2 mt-2 max-w-[58ch]">{n.summary}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <>
+      <Top>
+        <h1 className="d d-xl">Notes</h1>
+        <p className="lead mt-6 max-w-[34ch]">Why I built things the way I did, one decision at a time.</p>
+      </Top>
+      <section aria-label="All notes" className="band" data-flow="calm" data-tone="cream" data-stop="Notes">
+        <div className="wrap">
+          <ul data-testid="notes-index" className="grid gap-[clamp(4rem,9vw,8rem)]">
+            {publishedNotes.map((n) => (
+              <li key={n.slug} className="md:even:justify-self-end">
+                <Link href={`/notes/${n.slug}`} className="row !p-0">
+                  <span className="row-in" data-rock="16">
+                    <span className="d d-lg max-w-[17ch]">{n.title}</span>
+                    <span className="lead mt-5 block max-w-[50ch]">{n.summary}</span>
+                    <time dateTime={n.published} className="mt-3 block">
+                      {formatDate(n.published)}
+                    </time>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </>
   );
 }

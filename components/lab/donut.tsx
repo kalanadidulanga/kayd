@@ -57,7 +57,8 @@ export function Donut() {
         if (Math.abs(va) > 0.03) va *= 0.97;
         if (Math.abs(vb) > 0.014) vb *= 0.97;
       }
-      el.textContent = donut(a, b);
+      // The text node itself, so nothing else on the page hears about it.
+      el.firstChild!.nodeValue = donut(a, b);
     };
     const seen = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
@@ -94,7 +95,7 @@ export function Donut() {
     };
   }, []);
   return (
-    <pre ref={ref} role="img" aria-label="A donut drawn in text characters, turning" className="cursor-grab touch-pan-y select-none overflow-hidden font-[family-name:monospace] text-[min(2.35vw,0.95rem)] font-bold leading-[1.08] active:cursor-grabbing">
+    <pre ref={ref} role="img" aria-label="A donut drawn in text characters, turning" className="cursor-grab touch-pan-y select-none overflow-hidden font-[family-name:monospace] text-[2.5cqw] font-bold leading-[1.08] active:cursor-grabbing">
       {FIRST}
     </pre>
   );

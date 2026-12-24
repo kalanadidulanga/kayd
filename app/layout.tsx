@@ -1,15 +1,14 @@
 import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
-import { Anybody, Instrument_Sans, Martian_Mono } from "next/font/google";
+import { Onest, Unbounded } from "next/font/google";
 
 import { Analytics } from "@/components/analytics";
 import { profile } from "@/config/profile";
 import { siteConfig } from "@/config/site";
 
-const anybody = Anybody({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anybody" });
-const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument" });
-const martian = Martian_Mono({ subsets: ["latin"], axes: ["wdth"], variable: "--font-martian" });
+const display = Unbounded({ subsets: ["latin"], variable: "--font-unbounded" });
+const text = Onest({ subsets: ["latin"], variable: "--font-onest" });
 
 const title = `${profile.name} | ${siteConfig.name}`;
 
@@ -25,16 +24,16 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description: siteConfig.description },
 };
 
-export const viewport: Viewport = { themeColor: "#ffa6cf" };
+export const viewport: Viewport = { themeColor: "#23102f" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${anybody.variable} ${instrument.variable} ${martian.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${text.variable}`} suppressHydrationWarning>
       <head>
         {/* Arms the motion. Without JavaScript everything shows in its final state. */}
         <script dangerouslySetInnerHTML={{ __html: `document.documentElement.classList.add("js")` }} />
       </head>
-      <body className="on-paper antialiased">
+      <body className="antialiased">
         {children}
         <Analytics />
       </body>

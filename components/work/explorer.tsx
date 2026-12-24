@@ -20,7 +20,7 @@ export function Explorer({ projects }: { projects: ProjectSummary[] }) {
 
 export function ExplorerView({ projects, initial = NONE, ready = false }: { projects: ProjectSummary[]; initial?: Filters; ready?: boolean }) {
   const [f, setF] = useState(initial);
-  const [peek, setPeek] = useState<ProjectSummary | undefined>(() => projects.find((p) => p.cover));
+  const [peek, setPeek] = useState(() => projects.filter((p) => p.cover).slice(0, 1));
 
   function set(patch: Partial<Filters>) {
     const next = { ...f, ...patch };
@@ -41,75 +41,97 @@ export function ExplorerView({ projects, initial = NONE, ready = false }: { proj
     );
   });
 
+  const years = [...new Set(shown.map((p) => p.year))];
+  // The picture before stays underneath while the next one wipes across it.
+  const show = (p: ProjectSummary) => p.id !== peek.at(-1)?.id && setPeek([...peek.slice(-1), p]);
+
   return (
     <div>
       {/* Off until the page can answer, so nothing typed early is lost. */}
-      <fieldset disabled={!ready} aria-label="Filter projects" className="grid gap-6 border-y-4 border-ink py-6 lg:grid-cols-[16rem_1fr] lg:items-end">
+      <fieldset disabled={!ready} aria-label="Filter projects" data-rock="10" className="grid min-w-0 gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,26rem)_1fr] lg:items-end">
         <div>
-          <label htmlFor="q" className="mb-2 block font-semibold">
+          <label htmlFor="q" className="block font-semibold">
             Search
           </label>
-          <input id="q" type="search" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="hotel, Go, payments" className="field placeholder:text-ink/75" />
+          <input id="q" type="search" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="hotel, Go, payments" className="field d !text-[1.5rem]" />
         </div>
-        <div className="flex flex-wrap gap-x-3 gap-y-4">
+        <div className="flex flex-wrap gap-2.5">
           {(Object.keys(DOMAINS) as Domain[]).map((d) => (
-            <button key={d} type="button" className="key !px-4" aria-pressed={f.domain === d} onClick={() => set({ domain: f.domain === d ? "" : d })}>
+            <button key={d} type="button" className="chip" aria-pressed={f.domain === d} onClick={() => set({ domain: f.domain === d ? "" : d })}>
               {DOMAINS[d]}
             </button>
           ))}
           {(["mobile", "desktop"] as Platform[]).map((p) => (
-            <button key={p} type="button" className="key !px-4" aria-pressed={f.platform === p} onClick={() => set({ platform: f.platform === p ? "" : p })}>
+            <button key={p} type="button" className="chip" aria-pressed={f.platform === p} onClick={() => set({ platform: f.platform === p ? "" : p })}>
               {PLATFORMS[p]}
             </button>
           ))}
         </div>
       </fieldset>
-      <div className="flex min-h-16 flex-wrap items-center gap-x-6 py-3">
+      <div data-rock="6" className="mt-5 flex min-h-11 w-fit flex-wrap items-center gap-x-6">
         <p role="status">
           {shown.length === projects.length ? `All ${projects.length} projects` : `${shown.length} of ${projects.length} projects`}
           {f.tech ? ` using ${f.tech}` : ""}
         </p>
         {f.q || f.domain || f.platform || f.tech ? (
-          <button type="button" className="link min-h-11" onClick={() => set(NONE)}>
+          <button type="button" className="link min-h-11 font-semibold" onClick={() => set(NONE)}>
             Clear filters
           </button>
         ) : null}
       </div>
-      <div className="grid gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,36rem)]">
+      <div className="grid gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,38rem)]">
         {shown.length ? (
-          <ul data-testid="work-index" className="border-b-2 border-[var(--line)]">
-            {shown.map((p) => (
-              <li key={p.id}>
-                <Link href={`/work/${p.id}`} className="row" onMouseEnter={() => setPeek(p)} onFocus={() => setPeek(p)}>
-                  <span className="name d d-md">{p.title}</span>
-                  <span className="pt-1 tabular-nums">{p.years}</span>
-                  <span className="col-span-2 max-w-[62ch]">{p.summary}</span>
-                </Link>
-              </li>
+          <div data-testid="work-index">
+            {years.map((y) => (
+              <section key={y} className="year" aria-labelledby={`y${y}`}>
+                <h2 id={`y${y}`} className="d d-md tabular-nums" data-rock="8">
+                  {y}
+                </h2>
+                <ul>
+                  {shown
+                    .filter((p) => p.year === y)
+                    .map((p) => (
+                      <li key={p.id}>
+                        <Link href={`/work/${p.id}`} className="row" onMouseEnter={() => show(p)} onFocus={() => show(p)}>
+                          <span className="row-in" data-rock="8">
+                            <span className="d d-md">{p.title}</span>
+                            <span className="mt-1.5 block">{p.summary}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         ) : (
-          <div className="py-16">
-            <p className="d d-md">Nothing in the book matches that.</p>
-            <p className="mt-3">Try a technology such as React, or clear the filters to see everything.</p>
+          <div className="py-20">
+            <div data-rock="12" className="w-fit">
+              <p className="d d-md">No project matches that.</p>
+              <p className="mt-3">Try a technology such as React, or clear the filters to see everything.</p>
+            </div>
           </div>
         )}
-        <div aria-hidden="true" className="hidden lg:block">
-          {peek ? (
-            <div className="sticky top-24">
-              {peek.cover ? (
-                <div key={peek.id} className="feed relative aspect-[16/11] border-[3px] border-ink">
-                  <Image src={peek.cover} alt="" fill sizes="36rem" className="object-cover object-top" />
+        <div aria-hidden="true" className="hidden pt-16 lg:block">
+          <div className="sticky top-[max(6rem,calc(50svh-15rem))]">
+            <div className="peek" data-rock="10">
+              {peek.map((p) => (
+                <div key={p.id}>
+                  {p.cover ? (
+                    <Image src={p.cover} alt="" fill sizes="38rem" className="object-cover object-top" />
+                  ) : (
+                    <div className="grid h-full content-between p-8">
+                      <p className="d d-md">{p.title}</p>
+                      <p>No public screenshot. The project page explains what it does.</p>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div key={peek.id} className="on-pink feed grid aspect-[16/11] content-between border-[3px] border-ink p-8">
-                  <p className="d d-md">{peek.title}</p>
-                  <p>No public screenshot. The project page explains what it does.</p>
-                </div>
-              )}
-              <p className="print mt-4">{peek.stack.join(", ")}</p>
+              ))}
             </div>
-          ) : null}
+            <p data-rock="8" className="mt-5 w-fit">
+              {peek.at(-1)?.stack.join(", ")}
+            </p>
+          </div>
         </div>
       </div>
     </div>

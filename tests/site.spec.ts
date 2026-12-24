@@ -1,106 +1,109 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 import { Experiences } from "../config/experience";
-import { siteStats } from "../lib/stats";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const INK = "rgb(34, 34, 200)";
-const PAPER = "rgb(244, 245, 251)";
-const PINK = "rgb(255, 166, 207)";
+const PAGES = ["/", "/work", "/work/kendara", "/work/project-mouse", "/about", "/lab", "/notes", "/notes/one-ledger-for-every-report", "/contact", "/resume"];
+const INK = "rgb(35, 16, 47)";
+const CREAM = "rgb(255, 240, 220)";
+const CORAL = "rgb(255, 111, 97)";
+const WORN: Record<string, string> = { ink: `${INK}/${CREAM}`, cream: `${CREAM}/${INK}`, coral: `${CORAL}/${INK}` };
 
-test("every surface is one of the three copies, and text on it passes AA", async ({ page }) => {
-  for (const path of ["/", "/work", "/work/kendara", "/about", "/lab", "/notes", "/contact", "/resume"]) {
-    await page.goto(path);
-    const pairs = await page.locator(".on-ink, .on-paper, .on-pink").evaluateAll((els) => els.map((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]));
-    for (const [bg, fg] of pairs) {
-      // Ink on paper is 9.1:1 and ink on pink 5.4:1. No other pair is allowed.
-      expect([`${INK}/${PAPER}`, `${PAPER}/${INK}`, `${PINK}/${INK}`], path).toContain(`${bg}/${fg}`);
-    }
+const live = (page: Page) => expect(page.locator(".flow")).toHaveAttribute("data-live", "true");
+const goTo = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY + Math.min(0, (el.clientHeight - innerHeight) / 2), behavior: "instant" }));
+
+test("the page wears the tone of the section in view", async ({ page }) => {
+  await page.goto("/lab");
+  await live(page);
+  for (const [selector, tone] of [["#experiment", "cream"], ["#tool", "coral"], ["#archive", "ink"], [".foot", "coral"]]) {
+    await goTo(page, selector);
+    await expect(page.locator("html")).toHaveAttribute("data-tone", tone);
+    // Ink on cream is over 14:1 and ink on coral over 6:1. No other pair is allowed.
+    await expect.poll(() => page.evaluate(() => `${getComputedStyle(document.documentElement).backgroundColor}/${getComputedStyle(document.documentElement).color}`)).toBe(WORN[tone]);
   }
 });
 
-test.describe("the receipt", () => {
-  test("prints the roll you choose, with real projects and computed totals", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Hotels and travel" }).click();
-    const receipt = page.getByRole("list", { name: "Projects: Hotels and travel" });
-    await expect(receipt).toHaveAttribute("data-live", "");
-    const ids = await receipt.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!.replace("/work/", "")));
-    expect(ids.length).toBeGreaterThan(2);
-    for (const id of ids) expect(Experiences.some((e) => e.id === id), id).toBe(true);
-    await expect(receipt.getByText("All projects").locator("..")).toContainText(String(siteStats.projects));
-  });
-
-  test("a small drag swings it, a hard pull tears it and the next roll prints", async ({ page }) => {
-    await page.goto("/");
-    const receipt = page.locator(".receipt");
-    await expect(receipt).toHaveAttribute("data-live", "");
-    await page.waitForTimeout(1800); // it has finished printing
-    const box = (await receipt.boundingBox())!;
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height - 20;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x - 60, y, { steps: 5 });
-    await page.mouse.up();
-    await expect(receipt).toHaveAccessibleName("Projects: Shops");
-    await expect(page).toHaveURL(/\/$/);
-    await page.waitForTimeout(1500);
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x - 500, y + 250, { steps: 15 });
-    await page.mouse.up();
-    await expect(receipt).toHaveAccessibleName("Projects: Hotels and travel", { timeout: 6000 });
-  });
-
-  for (const width of [1024, 1280, 1440, 1920]) {
-    test(`never covers the headline at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.goto("/");
-      await page.evaluate(() => document.fonts.ready);
-      const paper = (await page.locator(".receipt").boundingBox())!;
-      const ends = await page.locator(".hero-line").evaluateAll((lines) =>
-        lines.map((l) => {
-          const r = document.createRange();
-          r.selectNodeContents(l);
-          return r.getBoundingClientRect().right;
-        })
-      );
-      expect(Math.max(...ends)).toBeLessThan(paper.x);
+for (const path of PAGES) {
+  test(`the lines part around every word on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    // Text outside a rock would have lines running through it.
+    const bare = await page.evaluate(() => {
+      const rock = "[data-rock], .on-ink, .on-paper, .top-flow :is(h1, p, ul, dl, form, .key, .link), script, style, .sr-only, [aria-hidden=true]";
+      const walk = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+      const out: string[] = [];
+      while (walk.nextNode()) {
+        const text = walk.currentNode.textContent!.trim();
+        if (text && !walk.currentNode.parentElement!.closest(rock)) out.push(text.slice(0, 50));
+      }
+      return out;
     });
-  }
+    expect(bare).toEqual([]);
+  });
+}
 
-  test("is a plain, complete list under reduced motion", async ({ page }) => {
+test.describe("home", () => {
+  test("the work floats past as you scroll", async ({ page }) => {
+    await page.goto("/");
+    const river = page.locator(".river");
+    await expect(river).toHaveAttribute("data-live", "true");
+    const last = river.locator(".raft").last();
+    await expect(last).not.toBeInViewport();
+    await river.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().bottom + scrollY - innerHeight * 1.1, behavior: "instant" }));
+    await expect(page.getByRole("link", { name: "See all of them" })).toBeInViewport();
+    await expect(last).toBeInViewport();
+  });
+
+  test("the services you pick travel to the contact form", async ({ page }) => {
+    await page.goto("/");
+    const pos = page.getByRole("button", { name: "POS systems", exact: true });
+    await expect(async () => {
+      if ((await pos.getAttribute("aria-pressed")) !== "true") await pos.click();
+      await expect(pos).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
+    }).toPass();
+    await page.getByRole("button", { name: "Mobile apps", exact: true }).click();
+    await expect(page.getByText("2 picked.")).toBeVisible();
+    await page.getByRole("link", { name: "Send me the list" }).click();
+    await expect(page).toHaveURL(/\/contact\?need=pos,mobile$/);
+    await expect(page.getByLabel("Message")).toHaveValue(/- Mobile apps\n- POS systems/);
+  });
+
+  test("is a still, complete page under reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await expect(page.locator(".receipt")).toBeVisible();
-    await expect(page.locator(".receipt")).not.toHaveAttribute("data-live");
-    await expect(page.locator(".pay-steps li").last()).toBeVisible();
+    await expect(page.locator(".raft").last()).toBeVisible();
+    await expect(page.locator(".river")).not.toHaveAttribute("data-live");
+    await expect(page.locator(".flow")).not.toHaveAttribute("data-live");
   });
 });
 
-test("the order is only paid at the last step", async ({ page }) => {
-  await page.goto("/");
-  const at = (share: number) =>
-    page.evaluate((s) => {
-      const el = document.querySelector<HTMLElement>("#pay")!;
-      window.scrollTo({ top: el.getBoundingClientRect().top + scrollY + (el.offsetHeight - innerHeight) * s, behavior: "instant" });
-    }, share);
-  await at(0.7);
-  await expect(page.locator(".pay-word")).toHaveText("Unpaid");
-  await at(0.95);
-  await expect(page.locator(".pay-word")).toHaveText("Paid");
+test("the header folds on the way down and opens on the way up", async ({ page }) => {
+  await page.goto("/about");
+  await live(page);
+  const head = page.locator(".head");
+  await expect(head).toHaveAttribute("data-top", "true");
+  // Held to a width at the top as well: it once ran edge to edge on wide screens.
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await expect.poll(async () => (await page.locator(".head-bar").boundingBox())!.width).toBeLessThanOrEqual(1250);
+  await page.mouse.move(700, 600);
+  await page.mouse.wheel(0, 1100);
+  await expect(head).toHaveAttribute("data-fold", "true");
+  await expect(page.locator(".head-part")).toHaveText("Roles");
+  await page.mouse.wheel(0, -300);
+  await expect(head).not.toHaveAttribute("data-fold");
 });
 
-test("ticked services travel to the contact form", async ({ page }) => {
-  await page.goto("/");
-  await page.getByText("POS systems", { exact: true }).click();
-  await page.getByText("Mobile apps", { exact: true }).click();
-  await page.getByRole("link", { name: "Take it to Kalana" }).click();
-  await expect(page).toHaveURL(/\/contact\?need=pos,mobile$/);
-  await expect(page.getByLabel("Message")).toHaveValue(/1 x Mobile apps\n1 x POS systems/);
+test("the scroll bar can be dragged", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.locator(".wave .mark").first()).toBeAttached();
+  const box = (await page.locator(".wave-hit").boundingBox())!;
+  const x = box.x + box.width / 2;
+  await page.mouse.move(x, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(x, box.y + box.height * 0.6, { steps: 6 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(500);
 });
 
 test.describe("work index", () => {
@@ -112,9 +115,16 @@ test.describe("work index", () => {
     await expect(page.getByLabel("Search")).toBeFocused();
     await expect(page.getByRole("status")).toContainText(`of ${Experiences.length} projects`);
     await page.getByLabel("Search").fill("zzzz");
-    await expect(page.getByText("Nothing in the book matches that.")).toBeVisible();
+    await expect(page.getByText("No project matches that.")).toBeVisible();
     await page.getByRole("button", { name: "Clear filters" }).click();
     await expect(page.getByTestId("work-index").getByRole("listitem")).toHaveCount(Experiences.length);
+  });
+
+  test("pointing at a project shows its screen", async ({ page }) => {
+    await page.goto("/work");
+    await expect(page.getByLabel("Search")).toBeEnabled();
+    await page.getByRole("link", { name: /^Neon Snake/ }).focus();
+    await expect(page.locator(".peek img").last()).toHaveAttribute("src", /snake/i);
   });
 
   test("opens filtered from a link", async ({ page }) => {
@@ -128,8 +138,7 @@ test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("the home page and the work index are complete", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".receipt")).toBeVisible();
-    await expect(page.locator(".pay-steps li").last()).toBeVisible();
+    await expect(page.locator(".raft").last()).toBeVisible();
     await page.goto("/work");
     await expect(page.getByTestId("work-index").first().getByRole("listitem")).toHaveCount(Experiences.length);
   });
