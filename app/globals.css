@@ -112,7 +112,8 @@
 @keyframes iris-corner { from { clip-path: circle(0 at 88% 5%); } to { clip-path: circle(150% at 88% 5%); } }
 @media (max-width: 767px) {
   .head-nav, .head-cta { display: none; }
-  .head-menu { display: block; }
+  .head-menu { display: block; padding-inline: 1rem; }
+  .head-logo svg { height: 2.3rem; }
   .head-bar { width: 100%; }
   .head-part { transform: translateY(1.2rem); }
 }

@@ -17,10 +17,10 @@ export const metadata: Metadata = {
 
 const entries = lab.flatMap((l) => Experiences.filter((e) => e.id === l.project).map((e) => ({ ...l, e })));
 
-const SECTIONS: { kind: LabEntry["kind"]; title: string; flow: string; tone: string }[] = [
+const SECTIONS: { kind: LabEntry["kind"]; title: string; short?: string; flow: string; tone: string }[] = [
   { kind: "experiment", title: "To play with", flow: "drift", tone: "cream" },
   { kind: "tool", title: "To use", flow: "fall", tone: "coral" },
-  { kind: "archive", title: "Kept from earlier", flow: "river", tone: "ink" },
+  { kind: "archive", title: "Kept from earlier", short: "Earlier", flow: "river", tone: "ink" },
 ];
 
 export default function LabPage() {
@@ -38,7 +38,7 @@ export default function LabPage() {
         </div>
       </Top>
       {SECTIONS.map((s) => (
-        <section key={s.kind} id={s.kind} aria-labelledby={`${s.kind}-title`} className="band" data-flow={s.flow} data-tone={s.tone} data-stop={s.title}>
+        <section key={s.kind} id={s.kind} aria-labelledby={`${s.kind}-title`} className="band" data-flow={s.flow} data-tone={s.tone} data-stop={s.short ?? s.title}>
           <div className="wrap">
             <h2 id={`${s.kind}-title`} className="d d-lg mb-16 w-fit" data-rock="12">
               {s.title}

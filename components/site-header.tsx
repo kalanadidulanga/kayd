@@ -40,13 +40,12 @@ export function SiteHeader() {
       <div className="head-bar" onPointerEnter={(e) => e.pointerType === "mouse" && setFold(false)} onFocus={() => setFold(false)}>
         <Link href="/" aria-label="KayD, home" data-rock="4" className="head-logo">
           {/* One line writes the name; the y runs off as the current. */}
-          <svg viewBox="0 0 78 39" aria-hidden="true">
-            <path d="M3 3v23M14.5 12C13.5 17 9 19.5 3 19.5M8.5 19c4 .3 6.300 3 7 7" />
-            <circle cx="28" cy="19" r="7" />
-            <path d="M35 12v14M42 12v7a6.5 6.5 0 0 0 13 0" />
-            <circle cx="68" cy="19" r="7" />
-            <path d="M75 3v23" />
-            <path className="hot" pathLength={1} d="M55 12v13c0 7-4 10-9.5 10-8 0-11.5-3-20-3S12 36 3 36" />
+          <svg viewBox="0 0 90 39" aria-hidden="true">
+            <path d="M3 3v23M18.5 3C17.5 10.5 12 15 3 15M10.5 14c5 .8 8 5 9 12" />
+            <circle cx="32.5" cy="19" r="7" />
+            <path d="M39.5 12v14M47 12v7a6.5 6.5 0 0 0 13 0" />
+            <path className="hot" pathLength={1} d="M60 12v13c0 7-4 10-9.5 10-8 0-13-3-22-3S13 36 3 36" />
+            <path d="M67.5 3H76a11.5 11.5 0 0 1 0 23h-8.5z" />
           </svg>
         </Link>
         <div className="head-mid">

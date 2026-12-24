@@ -94,6 +94,23 @@ test("the header folds on the way down and opens on the way up", async ({ page }
   await expect(head).not.toHaveAttribute("data-fold");
 });
 
+test("the section name fits beside the logo on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of ["/", "/about", "/lab", "/work/operations-crm-platform"]) {
+    await page.goto(path);
+    await live(page);
+    const gaps = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const part = document.querySelector(".head-part")!;
+      return [...document.querySelectorAll<HTMLElement>("[data-stop]")].map((el) => {
+        part.textContent = el.dataset.stop!;
+        return Math.min(box(".head-part").left - box(".head-logo").right, box(".head-menu").left - box(".head-part").right);
+      });
+    });
+    expect(Math.min(...gaps), path).toBeGreaterThanOrEqual(6);
+  }
+});
+
 test("the scroll bar can be dragged", async ({ page }) => {
   await page.goto("/about");
   await expect(page.locator(".wave .mark").first()).toBeAttached();
