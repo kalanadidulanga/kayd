@@ -38,19 +38,20 @@ export function SiteHeader() {
   return (
     <header className="head" data-top={top || undefined} data-fold={(fold && !!part) || undefined}>
       <div className="head-bar" onPointerEnter={(e) => e.pointerType === "mouse" && setFold(false)} onFocus={() => setFold(false)}>
-        <Link href="/" aria-label="KayD, home" className="head-logo d">
-          <svg viewBox="0 0 34 26" aria-hidden="true" className="head-mark">
-            <path d="M2 6c7-7 13 7 20 0s8-1 10 0" />
-            <path className="hot" d="M2 13c7-7 13 7 20 0s8-1 10 0" />
-            <path d="M2 20c7-7 13 7 20 0s8-1 10 0" />
+        <Link href="/" aria-label="KayD, home" data-rock="4" className="head-logo d">
+          {/* The K of KayD: two lines rise together, then the coral one leaves. */}
+          <svg viewBox="0 0 26 28" aria-hidden="true" className="head-mark">
+            <path d="M2 2v24" />
+            <path d="M12.5 14.5c5.5 0 9 4 11.5 11.5" />
+            <path className="hot" pathLength={1} d="M8.5 26v-4C8.5 12 18 13 24 2" />
           </svg>
-          KayD
+          ayD
         </Link>
         <div className="head-mid">
           <span aria-hidden="true" className="head-part">
             {part}
           </span>
-          <nav aria-label="Main" className="head-nav">
+          <nav aria-label="Main" data-rock="4" className="head-nav">
             {links.map((item) => (
               <Link key={item.href} href={item.href} aria-current={current(item.href)} className="nav-link">
                 {item.title}

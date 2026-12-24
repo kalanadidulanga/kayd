@@ -89,12 +89,11 @@
 }
 .head[data-top] .head-bar { width: min(100%, 78rem); background: transparent; color: var(--fg); box-shadow: 0 0 0 1.5px transparent; }
 .head[data-fold] .head-bar { width: min(100%, 27rem); }
-.head-logo { display: flex; align-items: center; gap: 0.6rem; font-size: 1.3rem; font-weight: 400; justify-self: start; }
-.head-mark { width: 2rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-.head-mark .hot { stroke: var(--coral); }
-.head-mark path { transition: transform 0.6s var(--out); }
-.head-logo:hover path:nth-child(odd) { transform: translateX(-4px); }
-.head-logo:hover .hot { transform: translateX(4px); }
+.head-logo { display: flex; align-items: baseline; gap: 0.14rem; font-size: 1.55rem; font-weight: 400; justify-self: start; }
+.head-mark { height: 1.5rem; margin-bottom: -0.1rem; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3.8; stroke-linecap: round; }
+.head-mark .hot { stroke: var(--coral); stroke-dasharray: 1; }
+.head-logo:hover .hot { animation: draw 0.9s var(--out); }
+@keyframes draw { from { stroke-dashoffset: 1; } }
 .head-mid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; }
 .head-part, .head-nav { grid-area: 1 / 1; transition: opacity 0.25s, transform 0.5s var(--out); }
 .head-part { font-weight: 700; white-space: nowrap; opacity: 0; transform: translateY(1.2rem); pointer-events: none; }

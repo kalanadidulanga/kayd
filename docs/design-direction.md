@@ -46,7 +46,8 @@ Both are open source (SIL OFL).
 5. Lab: the lines circle a donut you can spin.
 6. Contact: a sent message rings out through the lines. So does any click, anywhere.
 7. The header folds into a pill naming the section. The scroll bar is one strand that ripples; drag it, or press near a mark. Mouse only; touch keeps the native bar.
-8. The footer: everything turns around "Say hello".
+8. The logo: the K of KayD is two lines rising together until the coral one leaves. Point at it and it draws again. The same K is the icon.
+9. The footer: everything turns around "Say hello".
 
 ## Rules
 
