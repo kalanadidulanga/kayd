@@ -562,12 +562,12 @@ const experiences: ExperienceInterface[] = [
     startDate: new Date("2026-09-07"),
     endDate: new Date("2026-09-09"),
     websiteLink: "https://kendara.kalanadidulanga.com",
-    coverImg: "/experience/kendara/cover.png",
+    coverImg: "/experience/kendara/home-2026-12.png",
     pagesInfoArr: [
       {
         title: "Home page",
         description: "The home page in Sinhala.",
-        imgArr: ["/experience/kendara/cover.png"],
+        imgArr: ["/experience/kendara/home-2026-12.png"],
       },
     ],
     featured: true,
