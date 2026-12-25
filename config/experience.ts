@@ -537,19 +537,19 @@ const experiences: ExperienceInterface[] = [
       "The historical Sri Lankan time zone is resolved for each birth instant.",
       "A photo of an existing chart can be read by AI into an editable table first.",
       "Readings come from Gemini models behind a fallback chain and an output guard.",
-      "Marriage matching reports the checks it cannot compute as unknown rather than guessing them.",
+      "Marriage matching scores 19 of the 20 porondam. The last one, on longevity, is shown but not scored, because it compares two lifespans, not two people.",
     ],
     systemMap: [
       { layer: "Input", items: ["Birth details", "Photo of a kendaraya, read into an editable table"] },
       { layer: "Calculation", items: ["Swiss Ephemeris", "Lahiri ayanamsa, whole-sign houses", "Historical Sri Lankan time zones"] },
-      { layer: "Interpretation", items: ["Gemini models behind a fallback chain", "Output guard", "Porondam matching, unknown checks reported as unknown"] },
-      { layer: "Output", items: ["Readings and chat in Sinhala, English and Tamil", "Saved charts with Google sign-in and share links", "Print view and installable PWA"] },
+      { layer: "Interpretation", items: ["Gemini models behind a fallback chain", "Output guard", "Porondam matching, 19 of 20 checks scored", "The sky now, the moon calendar and today against a chart"] },
+      { layer: "Output", items: ["Readings and chat in Sinhala and English", "Saved charts with Google sign-in and share links", "Chart as an image, print view and installable PWA"] },
     ],
     companyName: "Kendara",
     type: "Personal Project",
     category: ["Full Stack", "Next js", "Typescript"],
     shortDescription:
-      "Builds a Vedic birth chart from birth details or from a photo of a Sri Lankan kendaraya, and writes a reading in Sinhala, English or Tamil.",
+      "Builds a Vedic birth chart from birth details or from a photo of a Sri Lankan kendaraya, and writes a reading in Sinhala or English.",
     techStack: [
       "Next.js",
       "React",
@@ -566,7 +566,7 @@ const experiences: ExperienceInterface[] = [
     pagesInfoArr: [
       {
         title: "Home page",
-        description: "The home page in Sinhala.",
+        description: "The home page in Sinhala, with the sky over Colombo at that moment.",
         imgArr: ["/experience/kendara/home-2026-12.png"],
       },
     ],
@@ -575,20 +575,22 @@ const experiences: ExperienceInterface[] = [
       problem:
         "Reading a Sri Lankan kendaraya means calculating a sidereal chart correctly, including the time zone changes Sri Lanka went through, and then explaining it in the reader's own language.",
       approach:
-        "The chart comes from the Swiss Ephemeris with the Lahiri ayanamsa and whole-sign houses, with the historical Sri Lankan time zone resolved for each birth instant. A photo of an existing chart can be read by AI into an editable table first. Readings come from Gemini models behind a fallback chain and an output guard, and marriage matching reports the checks it cannot compute as unknown rather than guessing them.",
+        "The chart comes from the Swiss Ephemeris with the Lahiri ayanamsa and whole-sign houses, with the historical Sri Lankan time zone resolved for each birth instant. A photo of an existing chart can be read by AI into an editable table first. Readings come from Gemini models behind a fallback chain and an output guard, and marriage matching scores 19 of the 20 checks and says why the last one is left out.",
     },
     descriptionDetails: {
       paragraphs: [
-        "My own product. Enter birth details, or photograph an existing kendaraya, and Kendara builds the sidereal chart, then writes a reading and lets you ask questions about it, in Sinhala, English or Tamil.",
+        "My own product. Enter birth details, or photograph an existing kendaraya, and Kendara builds the sidereal chart, then writes a reading and lets you ask questions about it, in Sinhala or English. The site itself is also in Tamil.",
       ],
       bullets: [
         "Chart calculation with the Swiss Ephemeris: dasha, varga, dignity and yoga rules",
         "Historical Sri Lankan time zones resolved for each birth instant",
         "Photo-to-chart extraction with an editable review table",
-        "Porondam matching: 12 of the 20 checks, the rest reported as unknown",
+        "Porondam matching: 19 of the 20 checks scored, with the reason for each result",
+        "A live view of the sky over Colombo, and a moon calendar with the tithi and nakshatra of each day",
+        "Today's planets read against a saved chart",
         "AI readings and chat with the chart, behind a model fallback chain and an output guard",
         "Sinhala, English and Tamil interface with a translation parity test",
-        "Saved charts with Google sign-in, read-only share links and a print view",
+        "Saved charts with Google sign-in, read-only share links, WhatsApp sharing, image export and a print view",
         "Installable as a PWA",
         "Unit, end-to-end and accessibility tests",
       ],

@@ -53,9 +53,9 @@ export const notes: Note[] = [
     topics: ["Product", "AI"],
     related: ["kendara"],
     body: [
-      { type: "p", text: "Kendara builds a Vedic birth chart from birth details, or from a photo of a Sri Lankan kendaraya, and writes a reading in Sinhala, English or Tamil. It is easy for software like this to sound certain about everything. I wanted it to be honest about where its knowledge stops." },
+      { type: "p", text: "Kendara builds a Vedic birth chart from birth details, or from a photo of a Sri Lankan kendaraya, and writes a reading in Sinhala or English. It is easy for software like this to sound certain about everything. I wanted it to be honest about where its knowledge stops." },
       { type: "h2", id: "unknown", text: "Unknown is an answer" },
-      { type: "p", text: "Marriage matching (porondam) has 20 checks. Kendara computes 12 of them, and reports the rest as unknown rather than guessing them. An empty answer that says so is more useful than a confident one that is made up." },
+      { type: "p", text: "Marriage matching (porondam) has 20 checks. Kendara first scored 12 of them, and reported the rest as unknown rather than guessing them. An empty answer that says so is more useful than a confident one that is made up. Seven more were added once there were tables to check them against, so it scores 19 today." },
       { type: "h2", id: "inputs", text: "Get the inputs right first" },
       { type: "p", text: "The chart itself comes from the Swiss Ephemeris with the Lahiri ayanamsa and whole-sign houses, and the historical Sri Lankan time zone is resolved for each birth instant, because Sri Lanka's time zone has changed over the years." },
       { type: "p", text: "When the input is a photo, the AI reads it into an editable table first, so the reader can check and correct it before anything is calculated." },
